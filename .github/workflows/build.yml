@@ -1,4 +1,4 @@
-name: Build Android APK & Test Bridge
+name: Build Android APK & Windows EXE Release
 
 on:
   push:
@@ -56,8 +56,45 @@ jobs:
         with:
           name: Ehsaas-F1-Wheel-APK
           path: mobile/Ehsaas-F1-Wheel.apk
-      - name: Attach APK to GitHub Release (on tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Dependencies & Build EXE
+        working-directory: pc-bridge/windows-exe
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pyinstaller --onefile --name Ehsaas-F1-Bridge --collect-all vgamepad bridge.py
+      - name: Upload EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ehsaas-F1-Bridge-EXE
+          path: pc-bridge/windows-exe/dist/Ehsaas-F1-Bridge.exe
+
+  publish-release:
+    needs: [test-bridge, build-android-apk, build-windows-exe]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: mobile/Ehsaas-F1-Wheel.apk
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
+          name: Ehsaas F1 2020 HUD ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
+          body: |
+            ### Download & Play (No Coding Required)
+            1. **Phone (Android):** Download `Ehsaas-F1-Wheel.apk` and install it.
+            2. **PC (Windows):** Install [ViGEmBus Driver](https://github.com/nefarius/ViGEmBus/releases) once, then download & double-click `Ehsaas-F1-Bridge.exe`.
+            3. **F1 2020:** Turn on **UDP Telemetry** (`127.0.0.1`, port `20777`, format `2020`, `60Hz`).
+            4. **Connect:** Enter the PC IP shown by `Ehsaas-F1-Bridge.exe` in the phone app and tap **LAUNCH COCKPIT**.
+          files: |
+            release-files/Ehsaas-F1-Wheel-APK/Ehsaas-F1-Wheel.apk
+            release-files/Ehsaas-F1-Bridge-EXE/Ehsaas-F1-Bridge.exe
