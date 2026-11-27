@@ -1,0 +1,18 @@
+{
+  "name": "ehsaas-f1-pc-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "F1 2020 PC Companion Bridge — UDP Telemetry (20777) + WebSocket Server (8080) + ViGEmBus Virtual Controller",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "optionalDependencies": {
+    "vigemclient": "^1.0.5"
+  }
+}

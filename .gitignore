@@ -1,0 +1,7 @@
+node_modules/
+mobile/dist/
+mobile/android/
+mobile/ios/
+*.log
+.DS_Store
+stitch_f1_wheel_controller_simulator .zip
