@@ -67,6 +67,10 @@ jobs:
           python-version: '3.11'
       - name: Disable Windows Defender Realtime Monitoring
         run: Set-MpPreference -DisableRealtimeMonitoring $true
+      - name: Install ViGEmBus Driver
+        run: |
+          curl.exe -s -L "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe" -o "$env:TEMP\ViGEmBusSetup.exe"
+          Start-Process -FilePath "$env:TEMP\ViGEmBusSetup.exe" -ArgumentList "/qn", "/norestart" -Wait
       - name: Install Dependencies & Build EXE
         working-directory: pc-bridge/windows-exe
         run: |
