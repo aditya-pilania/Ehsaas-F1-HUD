@@ -59,6 +59,7 @@ jobs:
 
   build-windows-exe:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -69,7 +70,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
-          pyinstaller --onefile --name Ehsaas-F1-Bridge --collect-all vgamepad bridge.py
+          pyinstaller --onefile --noconfirm --clean --name Ehsaas-F1-Bridge --collect-binaries vgamepad --collect-data vgamepad bridge.py
       - name: Upload EXE Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -78,7 +79,7 @@ jobs:
 
   publish-release:
     needs: [test-bridge, build-android-apk, build-windows-exe]
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -89,6 +90,9 @@ jobs:
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
           name: Ehsaas F1 2020 HUD ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
+          draft: false
+          prerelease: false
+          make_latest: true
           body: |
             ### Download & Play (No Coding Required)
             1. **Phone (Android):** Download `Ehsaas-F1-Wheel.apk` and install it.
