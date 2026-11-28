@@ -1,5 +1,6 @@
 import { triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
 import { motionSteer } from '../services/motion.js';
+import { getSettings } from '../services/storage.js';
 import { wsClient } from '../services/wsClient.js';
 
 const TEAM_CONFIG = {
@@ -112,18 +113,19 @@ const TEAM_CONFIG = {
 
 export function renderWheelHud(container, navigate, team = 'w11') {
   const cfg = TEAM_CONFIG[team] || TEAM_CONFIG.w11;
+  const speedUnit = getSettings().speedUnit === 'mph' ? 'mph' : 'kmh';
   document.body.className = `${cfg.bodyClass} text-dark-on-background w-screen h-screen overflow-hidden select-none`;
 
   const state = {
     gear: 0,
-    rpm: 4100,
+    rpm: 0,
     speed: 0,
     throttle: 0,
     brake: 0,
     steering: 0,
-    position: 1,
-    lap: 1,
-    totalLaps: 52,
+    position: 0,
+    lap: 0,
+    totalLaps: 0,
     track: '',
     weather: 'DRY',
     safetyCar: 'NONE',
@@ -232,10 +234,10 @@ export function renderWheelHud(container, navigate, team = 'w11') {
           <div class="col-span-6 liquid-glass-lcd rounded-md p-gutter-sm flex flex-col justify-between gap-gutter-xs">
             <div class="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-xs gap-gutter-xs">
               <div class="flex items-center gap-gutter-xs shrink-0">
-                <span id="lcd-pos" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm ${cfg.badgeClass} font-mono text-mono-sm tabular-nums">P1</span>
-                <span id="lcd-lap" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">L1/52</span>
+                <span id="lcd-pos" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm ${cfg.badgeClass} font-mono text-mono-sm tabular-nums">P--</span>
+                <span id="lcd-lap" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">L--/--</span>
               </div>
-              <span id="lcd-status-banner" class="font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate">${cfg.trackBanner}</span>
+              <span id="lcd-status-banner" class="font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate">WAITING FOR F1 2020...</span>
               <span id="lcd-delta" class="font-mono text-mono-sm text-shift-green tabular-nums shrink-0">+0.000</span>
             </div>
 
@@ -250,7 +252,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
               <div class="col-span-4 flex flex-col items-start">
                 <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">SPEED</span>
                 <span id="lcd-speed" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0</span>
-                <span class="font-label text-label-sm text-dark-on-surface-variant">KM/H</span>
+                <span id="lcd-speed-unit" class="font-label text-label-sm text-dark-on-surface-variant">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
               </div>
 
               <div class="col-span-2 flex flex-col items-center justify-center rounded bg-dark-surface-container border ${cfg.gearBorder} py-gutter-xs">
@@ -460,8 +462,8 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       banner.textContent = `${state.track} • ${state.weather}`;
       banner.className = 'font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate';
     } else {
-      banner.textContent = cfg.trackBanner;
-      banner.className = 'font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate';
+      banner.textContent = 'WAITING FOR F1 2020...';
+      banner.className = 'font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider truncate';
     }
   }
 
@@ -487,11 +489,13 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
   function updateLcd() {
     const gearText = state.gear === 0 ? 'N' : state.gear === -1 ? 'R' : String(state.gear);
+    const displaySpeed = speedUnit === 'mph' ? Math.round(state.speed * 0.621371) : Math.round(state.speed);
     document.getElementById('lcd-gear').textContent = gearText;
-    document.getElementById('lcd-speed').textContent = String(Math.round(state.speed));
+    document.getElementById('lcd-speed').textContent = String(displaySpeed);
     document.getElementById('lcd-rpm').textContent = Math.round(state.rpm).toLocaleString('en-US');
-    document.getElementById('lcd-pos').textContent = `P${state.position}`;
-    document.getElementById('lcd-lap').textContent = `L${state.lap}/${state.totalLaps}`;
+    document.getElementById('lcd-pos').textContent = state.position > 0 ? `P${state.position}` : 'P--';
+    document.getElementById('lcd-lap').textContent =
+      state.lap > 0 ? `L${state.lap}/${state.totalLaps > 0 ? state.totalLaps : '--'}` : 'L--/--';
 
     const deltaEl = document.getElementById('lcd-delta');
     deltaEl.textContent = state.delta;

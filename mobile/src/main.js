@@ -32,4 +32,5 @@ function navigate(route, params = {}) {
 }
 
 initNativeShell();
-navigate('menu');
+const initialScreen = new URLSearchParams(window.location.search).get('screen') || 'menu';
+navigate(initialScreen);

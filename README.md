@@ -1,110 +1,103 @@
 <div align="center">
-  <img src="docs/images/logo.jpg" alt="Ehsaas F1 HUD Logo" width="140" />
+  <img src="docs/images/logo.jpg" alt="Ehsaas F1 HUD Logo" width="88" />
   <h1>Ehsaas F1 HUD</h1>
-  <p><strong>Turn your phone into a Formula 1 steering wheel &amp; live telemetry display for F1 2020.</strong></p>
+  <p><strong>Turn your smartphone into a Formula 1 steering wheel &amp; live telemetry HUD for F1 2020.</strong></p>
 
   <p>
     <a href="https://github.com/aditya-pilania/Ehsaas-F1-HUD/releases">
       <img src="https://img.shields.io/github/v/release/aditya-pilania/Ehsaas-F1-HUD?color=00D2BE&label=Download%20Release&style=for-the-badge" alt="Latest Release" />
     </a>
     <img src="https://img.shields.io/badge/Game-F1%202020-E10600?style=for-the-badge" alt="F1 2020" />
-    <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Windows-191C21?style=for-the-badge" alt="Platforms" />
+    <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Windows-191C21?style=for-the-badge" alt="Platforms" />
   </p>
 </div>
 
 ---
 
-I built **Ehsaas F1 HUD** so you can experience Formula 1 sim racing with a real team steering wheel, 15-LED RPM shift lights, live tyre &amp; ERS telemetry, and responsive tilt or thumb-pad steering right on your smartphone—no expensive wheel base required.
+**Ehsaas F1 HUD** turns your phone into a low-latency Formula 1 steering wheel with a 15-LED RPM shift bar, live F1 2020 telemetry (track, weather, DRS availability, tyre temps &amp; compound, ERS, fuel, delta, FIA flags), and precision gravity-roll tilt or thumb-pad steering—no expensive wheel base required.
 
-## HUD Showcase
+## Live HTML HUD Showcase
 
 <div align="center">
-  <img src="docs/images/hud-w11.png" alt="Mercedes W11 Steering Wheel HUD" width="100%" />
+  <img src="docs/images/hud-w11.png" alt="Ehsaas F1 HUD — Mercedes W11 Cockpit" width="100%" />
   <br /><br />
-  <img src="docs/images/hud-overview.png" alt="Ehsaas F1 HUD Overview" width="100%" />
+  <img src="docs/images/hud-overview.png" alt="Ehsaas F1 HUD — Cockpit Menu" width="100%" />
 </div>
 
-### Included Cockpit Modes
-| Mode | Style &amp; Controls |
+### Cockpit Modes &amp; Features
+| Mode | Highlights |
 | :--- | :--- |
-| **Mercedes-AMG W11** | Petronas Teal Liquid Glass, `DAS`, `DRS`, `OVT`, `BBAL`, `DIFF`, `STRAT` / `HPP` / `TYRE` rotaries, 3-tab MFD |
-| **Ferrari SF1000** | Racing Crimson Liquid Glass, `K1`, `DRS`, `BMIG`, `SLOW`, `DIFF`, `CHARGE` / `SOC` / `GRIP` rotaries |
+| **Mercedes-AMG W11** | Petronas Teal Liquid Glass, `DAS`, `DRS` (ready/open glow), `OVT`, `BBAL`, `DIFF`, `STRAT` / `HPP` / `TYRE` rotaries, 3-tab MFD |
+| **Ferrari SF1000** | Racing Crimson Liquid Glass, `K1`, `DRS`, `BMIG`, `SLOW`, `DIFF`, `CHARGE` / `SOC` / `TYRE` rotaries |
 | **McLaren MCL35** | Papaya Amber &amp; Blue Liquid Glass, `OT`, `PLIM`, `MIX+`, `DIFF`, `FUEL MIX` / `ERS MODE` / `TYRE` rotaries |
-| **Button Controls HUD** | Edge-to-edge `LEFT` / `RIGHT` thumb steering pads with smooth 60Hz steering ramps + `BRK` / `GAS` bars |
+| **Button Controls HUD** | Wide `LEFT` / `RIGHT` thumb steering pads with smooth 60Hz steering ramps + wide `BRK` / `GAS` bars |
+| **Calibration &amp; Units** | Gravity-roll tilt sensor, `90° / 120° / 180° / 270°` lock angles, live tilt preview bar, `KM/H` or `MPH` toggle, `ZERO` re-center |
 
 ---
 
-## How to Play (For Users — No Coding Required)
-
-You don't need VS Code, Node.js, or any developer tools. Just download the release files and race:
+## How to Play (No Coding Required)
 
 1. **Install on Your Phone (Android)**
-   - Go to the [**Releases**](https://github.com/aditya-pilania/Ehsaas-F1-HUD/releases) page and download **`Ehsaas-F1-Wheel.apk`**.
-   - Tap the file on your phone to install **Ehsaas F1 Wheel**.
+   - Download **`Ehsaas-F1-Wheel.apk`** from [**Releases**](https://github.com/aditya-pilania/Ehsaas-F1-HUD/releases) and install it.
 2. **Start the PC Bridge (Windows)**
-   - Install the [**ViGEmBus Driver**](https://github.com/nefarius/ViGEmBus/releases) once (so Windows detects your phone as an Xbox 360 wheel &amp; pedal controller).
+   - Install the [**ViGEmBus Driver**](https://github.com/nefarius/ViGEmBus/releases) once (emulates a hardware Xbox 360 controller on Windows).
    - Download **`Ehsaas-F1-Bridge.exe`** from [**Releases**](https://github.com/aditya-pilania/Ehsaas-F1-HUD/releases) and double-click it.
-   - A window will open showing your PC's Wi-Fi IP address (for example: `192.168.1.42`).
-3. **Enable Telemetry in F1 2020**
-   - Open **F1 2020 → Settings → Telemetry Settings**:
-     - **UDP Telemetry**: `On`
-     - **UDP IP Address**: `127.0.0.1`
-     - **UDP Port**: `20777`
-     - **UDP Send Rate**: `60Hz`
-     - **UDP Format**: `2020`
-4. **Connect &amp; Drive**
-   - Make sure your phone and PC are on the **same Wi-Fi**.
-   - Open **Ehsaas F1 Wheel** → tap **CALIBRATION &amp; UDP** → enter the PC IP shown by `Ehsaas-F1-Bridge.exe` → tap **TEST LINK** (`PING XMS • OK`).
-   - Tap **Back**, choose your **Team Wheel** and **Controller Mode** (`Tilt` or `Button`), and hit **LAUNCH COCKPIT**.
+   - Note the local Wi-Fi IP address printed in the console (e.g. `192.168.1.42`).
+3. **Enable UDP Telemetry in F1 2020**
+   - Go to **F1 2020 → Settings → Telemetry Settings**:
+     - **UDP Telemetry:** `On`
+     - **UDP IP Address:** `127.0.0.1`
+     - **UDP Port:** `20777`
+     - **UDP Send Rate:** `60Hz`
+     - **UDP Format:** `2020`
+4. **Connect &amp; Race**
+   - Connect your phone and PC to the **same Wi-Fi**.
+   - Open **Ehsaas F1 Wheel** → **CALIBRATION &amp; UDP** → enter your PC IP → tap **TEST LINK** (`PING XMS • OK`).
+   - Pick your **KM/H or MPH** unit, **Lock Angle** (default `120°`), tap **ZERO GYRO** while holding the phone comfortably, then hit **LAUNCH COCKPIT**.
 
-> **Tip:** In **Tilt Steering**, hold your phone comfortably in landscape and tap **ZERO GYRO** in Calibration Settings to lock your center angle. You can also tune **Lock Angle** (`180°` / `270°` / `360°`), **Deadzone**, **Sensitivity**, and **Haptics**.
+### Recommended F1 2020 Controller Bindings
+| HUD Button | Virtual Xbox 360 Input | F1 2020 Action |
+| :--- | :--- | :--- |
+| `UP ▶` / `◀ DN` | `RB` / `LB` | Gear Up / Gear Down |
+| `DRS` | `Y` | Activate DRS |
+| `PIT` / `PLIM` | `X` | Pit Limiter |
+| `OVT` / `K1` / `OT` | `B` | Overtake / ERS |
+| `MFD` | `D-Pad Right` | Open / Cycle MFD |
+| `ACK` | `A` | Confirm / Pit Ack |
+| `BBAL` / `DIFF` | `D-Pad Left / Right` | Adjust Brake Bias / Diff |
+| `STRAT` / `TYRE` | `D-Pad Up / Down` | Navigate MFD Fuel / Tyre |
+| `N` (Neutral) | `Left Thumb Click (L3)` | Neutral / Clutch (custom) |
 
 ---
 
-## Developer Guide
+## Architecture &amp; Security
 
-### Repository Structure
+- **100% Local LAN:** All WebSocket (`8080`) and UDP (`20777`) traffic stays on your local Wi-Fi network—no cloud servers or external tracking.
+- **Input Sanitization:** Axes are clamped (`[-1.0, 1.0]` steering, `[0, 100]` pedals) and malformed packets are safely ignored.
+
 ```text
 ├── mobile/                        # Capacitor 6 + Vite + Tailwind CSS mobile app
 │   ├── src/
 │   │   ├── screens/               # CockpitMenu, CalibrationSettings, WheelHud, ButtonSteeringWheel
-│   │   └── services/              # motion.js (60Hz gyro), buttonSteer.js, wsClient.js, haptics.js, storage.js
-│   └── capacitor.config.json      # Landscape & fullscreen Capacitor configuration
+│   │   └── services/              # motion.js (60Hz gravity-roll), buttonSteer.js, wsClient.js, haptics.js, storage.js
+│   └── capacitor.config.json      # Landscape & edge-to-edge StatusBar configuration
 ├── pc-bridge/
 │   ├── src/                       # Node.js WebSocket (8080) + F1 2020 UDP (20777) + ViGEmBus bridge
-│   ├── test/                      # Unit & integration tests (UDP parser + concurrent WS/UDP flow)
+│   ├── test/                      # Unit & integration tests (Packets 1, 2, 6, 7 + WS/UDP flow)
 │   └── windows-exe/               # Standalone Python + vgamepad bridge compiled to .exe via PyInstaller
 └── .github/workflows/build.yml    # CI workflow: tests bridge, builds Android APK & Windows EXE, publishes Release
 ```
 
-### 1. Run the Mobile App Locally
-```bash
-cd mobile
-npm install
-npm run dev -- --host
-```
-Open the printed LAN URL on your phone's browser to test UI changes live over Wi-Fi.
+## Developer Guide
 
-To build production assets and sync to native Android/iOS projects:
 ```bash
-npm run build
-npx cap add android   # first time only
-npx cap add ios       # first time only (macOS)
-npx cap sync
-npx cap open android  # or: npx cap open ios
-```
-- **Android Landscape Lock**: Ensure `<activity android:screenOrientation="sensorLandscape" ...>` is set in `android/app/src/main/AndroidManifest.xml` (automatically applied in CI).
-- **iOS Landscape Lock**: Restrict `UISupportedInterfaceOrientations` in `Info.plist` to `UIInterfaceOrientationLandscapeLeft` and `UIInterfaceOrientationLandscapeRight`.
+# 1. Mobile Web / Capacitor App
+cd mobile && npm install
+npm run dev -- --host   # Live LAN preview
+npm run build           # Production bundle
 
-### 2. Run &amp; Test the PC Companion Bridge (Node.js)
-```bash
-cd pc-bridge
-npm install
-npm test      # Runs F1 2020 UDP packet parser & WebSocket/UDP integration tests
-npm start     # Starts ws://0.0.0.0:8080 and UDP listener on 0.0.0.0:20777
+# 2. PC Bridge Tests & Server
+cd pc-bridge && npm install
+npm test                # Runs F1 2020 UDP parser & WS/UDP integration tests
+npm start               # Starts ws://0.0.0.0:8080 and UDP 0.0.0.0:20777
 ```
-*(Note: On Windows, `vigemclient` is listed under `optionalDependencies` and requires Python + Visual Studio C++ Build Tools to compile from source; for end-user distribution, CI builds `pc-bridge/windows-exe/bridge.py` with `vgamepad` + PyInstaller.)*
-
-### 3. Extending to Other F1 Games (F1 2021 – F1 25)
-- **Controller Input**: Already works in newer F1 titles (and Forza / Assetto Corsa) because ViGEmBus emulates a standard Xbox 360 controller.
-- **Telemetry LCD**: Update `packetFormat` and byte offsets in `pc-bridge/src/f12020Parser.js` and `pc-bridge/windows-exe/bridge.py` to match the target year's EA/Codemasters UDP specification.

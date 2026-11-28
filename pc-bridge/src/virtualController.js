@@ -70,11 +70,13 @@ export async function createVirtualController() {
             pulseButton('B');
             break;
           case 'mfd':
+            pulseDpad(1, 0);
+            break;
           case 'ack':
             pulseButton('A');
             break;
           case 'neutral':
-            pulseButton('BACK');
+            pulseButton('LEFT_THUMB');
             break;
           case 'radio':
           case 'das':

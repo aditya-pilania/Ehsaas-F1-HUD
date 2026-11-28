@@ -77,9 +77,10 @@ export function renderCalibrationSettings(container, navigate) {
             </div>
 
             <!-- Toggles + Calibrate Zero -->
-            <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-dark-outline-variant">
-              <button type="button" id="btn-haptics" class="py-gutter-sm px-gutter-sm rounded-sm liquid-glass-sub font-label text-label-sm uppercase"></button>
-              <button type="button" id="btn-zero-gyro" class="py-gutter-sm px-gutter-sm rounded-sm liquid-glass-sub text-dark-on-surface font-label text-label-sm uppercase active:scale-95 transition-transform duration-state-change">
+            <div class="grid grid-cols-3 gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+              <button type="button" id="btn-speed-unit" class="py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub font-label text-label-sm uppercase"></button>
+              <button type="button" id="btn-haptics" class="py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub font-label text-label-sm uppercase"></button>
+              <button type="button" id="btn-zero-gyro" class="py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub text-dark-on-surface font-label text-label-sm uppercase active:scale-95 transition-transform duration-state-change">
                 <span>ZERO GYRO</span>
               </button>
             </div>
@@ -148,11 +149,16 @@ export function renderCalibrationSettings(container, navigate) {
           : 'py-gutter-xs rounded-sm liquid-glass-sub font-mono text-mono-sm text-dark-on-surface-variant';
     });
 
+    const unitBtn = document.getElementById('btn-speed-unit');
+    const isMph = settings.speedUnit === 'mph';
+    unitBtn.textContent = `UNIT: ${isMph ? 'MPH' : 'KM/H'}`;
+    unitBtn.className = 'py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub border border-petronas-teal text-petronas-teal font-label text-label-sm uppercase';
+
     const hapticsBtn = document.getElementById('btn-haptics');
     hapticsBtn.textContent = `HAPTICS: ${settings.haptics ? 'ON' : 'OFF'}`;
     hapticsBtn.className = settings.haptics
-      ? 'py-gutter-sm px-gutter-sm rounded-sm liquid-glass-sub border border-petronas-teal text-petronas-teal font-label text-label-sm uppercase'
-      : 'py-gutter-sm px-gutter-sm rounded-sm liquid-glass-sub border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm uppercase';
+      ? 'py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub border border-petronas-teal text-petronas-teal font-label text-label-sm uppercase'
+      : 'py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub border border-dark-outline-variant text-dark-on-surface-variant font-label text-label-sm uppercase';
   }
 
   document.getElementById('btn-back').addEventListener('click', () => {
@@ -186,6 +192,13 @@ export function renderCalibrationSettings(container, navigate) {
     const val = Number((Number(e.target.value) / 10).toFixed(1));
     document.getElementById('sens-val').textContent = `${val.toFixed(1)}x`;
     saveSettings({ sensitivity: val });
+  });
+
+  document.getElementById('btn-speed-unit').addEventListener('click', () => {
+    const next = getSettings().speedUnit === 'mph' ? 'kmh' : 'mph';
+    saveSettings({ speedUnit: next });
+    triggerHaptic('light');
+    syncUi();
   });
 
   document.getElementById('btn-haptics').addEventListener('click', () => {

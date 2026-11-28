@@ -1,18 +1,20 @@
 import { triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
 import { ButtonSteerController } from '../services/buttonSteer.js';
+import { getSettings } from '../services/storage.js';
 import { wsClient } from '../services/wsClient.js';
 
 export function renderButtonSteeringWheel(container, navigate) {
+  const speedUnit = getSettings().speedUnit === 'mph' ? 'mph' : 'kmh';
   document.body.className = 'cockpit-ambient text-dark-on-background w-screen h-screen overflow-hidden select-none';
 
   const state = {
     gear: 0,
-    rpm: 4100,
+    rpm: 0,
     speed: 0,
     throttle: 0,
     brake: 0,
     steering: 0,
-    position: 1,
+    position: 0,
     ersPct: 100,
     drs: false,
     ovt: false,
@@ -74,8 +76,8 @@ export function renderButtonSteeringWheel(container, navigate) {
         <!-- Central LCD -->
         <div class="liquid-glass-lcd rounded-md p-gutter-sm sm:p-gutter-md flex flex-col justify-between gap-gutter-sm flex-1">
           <div class="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-xs">
-            <span id="lcd-pos" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm tabular-nums">P1</span>
-            <span id="lcd-status-banner" class="font-label text-label-sm text-petronas-teal uppercase tracking-wider">BUTTON MODE • DRY</span>
+            <span id="lcd-pos" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm tabular-nums">P--</span>
+            <span id="lcd-status-banner" class="font-label text-label-sm text-petronas-teal uppercase tracking-wider">WAITING FOR F1 2020...</span>
             <span id="lcd-steer-val" class="font-mono text-mono-sm text-shift-green tabular-nums">0.00</span>
           </div>
 
@@ -83,7 +85,7 @@ export function renderButtonSteeringWheel(container, navigate) {
             <div class="col-span-4 flex flex-col items-start gap-gutter-xs">
               <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">SPEED</span>
               <span id="lcd-speed" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0</span>
-              <span class="font-label text-label-sm text-dark-on-surface-variant">KM/H</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
             </div>
 
             <div class="col-span-4 flex flex-col items-center justify-center rounded bg-dark-surface-container border border-dark-outline-variant py-gutter-sm">
@@ -167,10 +169,11 @@ export function renderButtonSteeringWheel(container, navigate) {
 
   function updateLcd() {
     const gearText = state.gear === 0 ? 'N' : state.gear === -1 ? 'R' : String(state.gear);
+    const displaySpeed = speedUnit === 'mph' ? Math.round(state.speed * 0.621371) : Math.round(state.speed);
     document.getElementById('lcd-gear').textContent = gearText;
-    document.getElementById('lcd-speed').textContent = String(Math.round(state.speed));
+    document.getElementById('lcd-speed').textContent = String(displaySpeed);
     document.getElementById('lcd-rpm').textContent = Math.round(state.rpm).toLocaleString('en-US');
-    document.getElementById('lcd-pos').textContent = `P${state.position}`;
+    document.getElementById('lcd-pos').textContent = state.position > 0 ? `P${state.position}` : 'P--';
     document.getElementById('lcd-ers').textContent = `ERS ${Math.round(state.ersPct)}%`;
     document.getElementById('throttle-fill').style.height = `${state.throttle}%`;
     document.getElementById('throttle-pct').textContent = `${state.throttle}%`;
