@@ -8,6 +8,56 @@ import websockets
 WS_PORT = 8080
 UDP_PORT = 20777
 FUEL_MIX_LABELS = ["LEAN", "STD", "RICH", "MAX"]
+ERS_MODE_LABELS = ["NONE", "MED", "HOTLAP", "OVT"]
+WEATHER_LABELS = ["DRY", "CLOUDY", "OVERCAST", "L.RAIN", "H.RAIN", "STORM"]
+FIA_FLAG_LABELS = ["NONE", "GREEN", "BLUE", "YELLOW", "RED"]
+
+TRACK_NAMES = {
+    0: "MELBOURNE",
+    1: "PAUL RICARD",
+    2: "SHANGHAI",
+    3: "SAKHIR",
+    4: "CATALUNYA",
+    5: "MONACO",
+    6: "MONTREAL",
+    7: "SILVERSTONE",
+    8: "HOCKENHEIM",
+    9: "HUNGARORING",
+    10: "SPA",
+    11: "MONZA",
+    12: "SINGAPORE",
+    13: "SUZUKA",
+    14: "ABU DHABI",
+    15: "AUSTIN",
+    16: "INTERLAGOS",
+    17: "RED BULL RING",
+    18: "SOCHI",
+    19: "MEXICO",
+    20: "BAKU",
+    21: "SAKHIR SHORT",
+    22: "SILVERSTONE SHORT",
+    23: "AUSTIN SHORT",
+    24: "SUZUKA SHORT",
+    25: "HANOI",
+    26: "ZANDVOORT",
+}
+
+TYRE_COMPOUND_LABELS = {
+    7: "INTER",
+    8: "WET",
+    9: "DRY",
+    10: "WET",
+    11: "SUPER",
+    12: "SOFT",
+    13: "MED",
+    14: "HARD",
+    15: "WET",
+    16: "SOFT C5",
+    17: "SOFT C4",
+    18: "MED C3",
+    19: "HARD C2",
+    20: "HARD C1",
+}
 
 
 def get_lan_ip():
@@ -29,6 +79,11 @@ def format_lap_time(seconds):
     return f"{mins}:{secs:06.3f}"
 
 
+def format_delta(delta_sec):
+    sign = "+" if delta_sec >= 0 else "-"
+    return f"{sign}{abs(delta_sec):.3f}"
+
+
 def parse_f1_2020_packet(data, state):
     if len(data) < 24:
         return False
@@ -40,19 +95,43 @@ def parse_f1_2020_packet(data, state):
     if player_idx >= 22:
         return False
 
+    if packet_id == 1:
+        if len(data) < 38:
+            return False
+        weather_idx = data[24]
+        total_laps = data[27]
+        track_id = struct.unpack_from("<b", data, 31)[0]
+        pit_limit = data[37]
+        state["weather"] = WEATHER_LABELS[weather_idx] if weather_idx < len(WEATHER_LABELS) else "DRY"
+        if total_laps > 0:
+            state["totalLaps"] = total_laps
+        if track_id in TRACK_NAMES:
+            state["track"] = TRACK_NAMES[track_id]
+        if pit_limit > 0:
+            state["pitLimit"] = pit_limit
+        if len(data) >= 149:
+            sc = data[148]
+            state["safetyCar"] = "SC" if sc == 1 else "VSC" if sc == 2 else "NONE"
+        return True
+
     if packet_id == 2:
         off = 24 + player_idx * 53
         if len(data) < off + 43:
             return False
         last_lap = struct.unpack_from("<f", data, off)[0]
+        best_lap = struct.unpack_from("<f", data, off + 12)[0]
         pos = data[off + 40]
         lap = data[off + 41]
+        pit_status = data[off + 42]
         if last_lap > 0:
             state["lastLap"] = format_lap_time(last_lap)
+        if last_lap > 0 and best_lap > 0:
+            state["delta"] = format_delta(last_lap - best_lap)
         if pos > 0:
             state["position"] = pos
         if lap > 0:
             state["lap"] = lap
+        state["inPit"] = pit_status > 0
         return True
 
     if packet_id == 6:
@@ -78,11 +157,32 @@ def parse_f1_2020_packet(data, state):
         if len(data) < off + 50:
             return False
         fuel_mix = data[off + 2]
+        front_bbal = data[off + 3]
+        pit_limiter = data[off + 4] == 1
         fuel_laps = struct.unpack_from("<f", data, off + 13)[0]
+        drs_allowed = struct.unpack_from("<b", data, off + 22)[0] == 1
+        actual_tyre = data[off + 29]
+        tyre_age = data[off + 31]
+        fia_flag = struct.unpack_from("<b", data, off + 42)[0]
         ers_energy = struct.unpack_from("<f", data, off + 45)[0]
+        ers_deploy = data[off + 49]
+
         state["mix"] = FUEL_MIX_LABELS[fuel_mix] if fuel_mix < len(FUEL_MIX_LABELS) else "STD"
+        if 40 <= front_bbal <= 80:
+            state["bbal"] = front_bbal
+        state["pitLimiter"] = pit_limiter
         state["fuel"] = round(fuel_laps, 2)
+        state["drsAllowed"] = drs_allowed
+        if actual_tyre in TYRE_COMPOUND_LABELS:
+            state["tyreCompound"] = TYRE_COMPOUND_LABELS[actual_tyre]
+        state["tyreAge"] = tyre_age
+        state["fiaFlag"] = FIA_FLAG_LABELS[fia_flag] if 0 <= fia_flag < len(FIA_FLAG_LABELS) else "NONE"
         state["ers"] = max(0, min(100, round((ers_energy / 4000000.0) * 100)))
+        state["ersMode"] = ERS_MODE_LABELS[ers_deploy] if ers_deploy < len(ERS_MODE_LABELS) else "MED"
+        if len(data) >= off + 58:
+            mguk = struct.unpack_from("<f", data, off + 50)[0]
+            mguh = struct.unpack_from("<f", data, off + 54)[0]
+            state["ersHarvest"] = max(0, min(100, round(((mguk + mguh) / 4000000.0) * 100)))
         return True
 
     return False
@@ -137,8 +237,24 @@ class VirtualPad:
             "radio": b.XUSB_GAMEPAD_START,
             "das": b.XUSB_GAMEPAD_START,
             "slow": b.XUSB_GAMEPAD_START,
+            "dpad_up": b.XUSB_GAMEPAD_DPAD_UP,
+            "dpad_down": b.XUSB_GAMEPAD_DPAD_DOWN,
+            "dpad_left": b.XUSB_GAMEPAD_DPAD_LEFT,
+            "dpad_right": b.XUSB_GAMEPAD_DPAD_RIGHT,
         }
         btn = mapping.get(action)
+        if not btn:
+            if action in ("bbal", "diff"):
+                is_minus = isinstance(value, dict) and value.get("dir") == "-"
+                btn = b.XUSB_GAMEPAD_DPAD_LEFT if is_minus else b.XUSB_GAMEPAD_DPAD_RIGHT
+            elif action == "rotary":
+                dial = value.get("dial") if isinstance(value, dict) else ""
+                if dial in ("hpp", "soc"):
+                    btn = b.XUSB_GAMEPAD_B
+                elif dial in ("tyre", "grip"):
+                    btn = b.XUSB_GAMEPAD_DPAD_DOWN
+                else:
+                    btn = b.XUSB_GAMEPAD_DPAD_UP
         if btn:
             asyncio.create_task(self.pulse(btn))
 
@@ -153,12 +269,27 @@ async def main():
         "throttle": 0,
         "brake": 0,
         "drs": False,
+        "drsAllowed": False,
         "ers": 100,
+        "ersMode": "MED",
+        "ersHarvest": 0,
         "fuel": 0,
         "tyreTemps": [90, 90, 90, 90],
+        "tyreCompound": "SOFT",
+        "tyreAge": 0,
         "position": 1,
         "lap": 1,
+        "totalLaps": 52,
+        "track": "SILVERSTONE",
+        "weather": "DRY",
+        "safetyCar": "NONE",
+        "fiaFlag": "NONE",
+        "pitLimiter": False,
+        "pitLimit": 60,
+        "inPit": False,
+        "bbal": 56,
         "mix": "STD",
+        "delta": "+0.000",
         "lastLap": "--:--.---",
     }
 

@@ -9,6 +9,7 @@ export async function initNativeShell() {
   }
 
   try {
+    await StatusBar.setOverlaysWebView({ overlay: true });
     await StatusBar.hide();
   } catch {
     // Web browser fallback

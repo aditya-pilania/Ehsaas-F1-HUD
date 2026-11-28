@@ -12,16 +12,24 @@ function wrapAngleDeg(deg) {
   return d;
 }
 
+function getOrientationSign() {
+  const angle =
+    (window.screen && window.screen.orientation && window.screen.orientation.angle) ||
+    window.orientation ||
+    90;
+  return angle === 270 || angle === -90 ? -1 : 1;
+}
+
 /**
  * Computes normalized steering [-1.0, 1.0] from raw tilt angle (degrees)
- * using calibrated zeroOffset, lockAngle (180/270/360), deadzone (0..15%), and sensitivity (0.5..2.0).
+ * using calibrated zeroOffset, lockAngle (90/120/180/270), deadzone (0..15%), and sensitivity (0.5..2.5).
  */
 export function computeNormalizedSteering(rawDeg, settings = getSettings()) {
   const delta = wrapAngleDeg(rawDeg - (settings.zeroOffset || 0));
-  const halfLock = (settings.lockAngle || 270) / 2;
+  const halfLock = (settings.lockAngle || 120) / 2;
   let norm = delta / halfLock;
 
-  const dz = clamp((settings.deadzone ?? 3) / 100, 0, 0.45);
+  const dz = clamp((settings.deadzone ?? 1) / 100, 0, 0.45);
   const absNorm = Math.abs(norm);
   if (absNorm <= dz) {
     norm = 0;
@@ -34,32 +42,63 @@ export function computeNormalizedSteering(rawDeg, settings = getSettings()) {
 
 class MotionSteerService {
   constructor() {
-    this.listenerHandle = null;
+    this.accelHandle = null;
+    this.orientHandle = null;
     this.webFallbackActive = false;
     this.intervalId = null;
     this.latestRawDeg = 0;
+    this.filteredDeg = 0;
+    this.hasAccelSample = false;
     this.latestNormalized = 0;
     this.sampleCallbacks = new Set();
-    this.boundWebHandler = (ev) => this.handleOrientation(ev);
+    this.boundWebMotion = (ev) => this.handleDeviceMotion(ev);
+    this.boundWebOrient = (ev) => this.handleOrientation(ev);
   }
 
-  extractLandscapeTilt(event) {
-    // In landscape orientation on mobile, beta represents tilt left/right along the phone's long axis.
-    // Invert sign when rotated to landscape-right (270 / -90 deg).
-    const beta = typeof event.beta === 'number' ? event.beta : 0;
-    const angle =
-      (window.screen && window.screen.orientation && window.screen.orientation.angle) ||
-      window.orientation ||
-      90;
-    const sign = angle === 270 || angle === -90 ? -1 : 1;
-    return beta * sign;
+  extractGravityRoll(accel) {
+    if (!accel || typeof accel.y !== 'number') return null;
+    const ax = Number(accel.x) || 0;
+    const ay = Number(accel.y) || 0;
+    const az = Number(accel.z) || 0;
+    const planar = Math.hypot(ax, az);
+    if (planar < 0.5 && Math.abs(ay) < 0.5) return null;
+    const sign = getOrientationSign();
+    // Roll along phone's screen plane: independent of pitch (holding upright vs flat) and yaw drift
+    return Math.atan2(ay * sign, planar) * (180 / Math.PI);
+  }
+
+  handleDeviceMotion(event) {
+    const accel = event && (event.accelerationIncludingGravity || event.acceleration);
+    const deg = this.extractGravityRoll(accel);
+    if (deg === null) return;
+    if (!this.hasAccelSample) {
+      this.filteredDeg = deg;
+      this.hasAccelSample = true;
+    } else {
+      // Smooth micro-jitter while keeping sub-frame responsiveness
+      this.filteredDeg = this.filteredDeg * 0.35 + deg * 0.65;
+    }
+    this.latestRawDeg = this.filteredDeg;
   }
 
   handleOrientation(event) {
-    this.latestRawDeg = this.extractLandscapeTilt(event);
+    if (this.hasAccelSample) return;
+    const beta = typeof event.beta === 'number' ? event.beta : 0;
+    this.latestRawDeg = beta * getOrientationSign();
   }
 
   async requestPermissionIfNeeded() {
+    if (
+      typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function'
+    ) {
+      try {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') return false;
+      } catch {
+        return false;
+      }
+    }
     if (
       typeof DeviceOrientationEvent !== 'undefined' &&
       typeof DeviceOrientationEvent.requestPermission === 'function'
@@ -74,20 +113,27 @@ class MotionSteerService {
     return true;
   }
 
-  async start(onSample) {
-    if (onSample) this.sampleCallbacks.add(onSample);
-    await this.requestPermissionIfNeeded();
-
-    if (!this.listenerHandle && !this.webFallbackActive) {
+  async attachListeners() {
+    if (!this.accelHandle && !this.orientHandle && !this.webFallbackActive) {
       try {
-        this.listenerHandle = await Motion.addListener('orientation', (event) => {
+        this.accelHandle = await Motion.addListener('accel', (event) => {
+          this.handleDeviceMotion(event);
+        });
+        this.orientHandle = await Motion.addListener('orientation', (event) => {
           this.handleOrientation(event);
         });
       } catch {
         this.webFallbackActive = true;
-        window.addEventListener('deviceorientation', this.boundWebHandler, true);
+        window.addEventListener('devicemotion', this.boundWebMotion, true);
+        window.addEventListener('deviceorientation', this.boundWebOrient, true);
       }
     }
+  }
+
+  async start(onSample) {
+    if (onSample) this.sampleCallbacks.add(onSample);
+    await this.requestPermissionIfNeeded();
+    await this.attachListeners();
 
     if (!this.intervalId) {
       // 60Hz sampling loop
@@ -113,35 +159,40 @@ class MotionSteerService {
       this.intervalId = null;
     }
 
-    if (this.listenerHandle) {
+    if (this.accelHandle) {
       try {
-        await this.listenerHandle.remove();
+        await this.accelHandle.remove();
       } catch {}
-      this.listenerHandle = null;
+      this.accelHandle = null;
+    }
+
+    if (this.orientHandle) {
+      try {
+        await this.orientHandle.remove();
+      } catch {}
+      this.orientHandle = null;
     }
 
     if (this.webFallbackActive) {
-      window.removeEventListener('deviceorientation', this.boundWebHandler, true);
+      window.removeEventListener('devicemotion', this.boundWebMotion, true);
+      window.removeEventListener('deviceorientation', this.boundWebOrient, true);
       this.webFallbackActive = false;
     }
+    this.hasAccelSample = false;
   }
 
   async calibrateZero() {
     await this.requestPermissionIfNeeded();
-    // Ensure we have a live reading if not already listening
-    if (!this.listenerHandle && !this.webFallbackActive) {
-      try {
-        const temp = await Motion.addListener('orientation', (ev) => {
-          this.handleOrientation(ev);
-        });
-        await new Promise((r) => setTimeout(r, 120));
-        await temp.remove();
-      } catch {
-        // Fallback if no motion sensor in browser
-      }
+    const wasListening = Boolean(this.accelHandle || this.orientHandle || this.webFallbackActive);
+    if (!wasListening) {
+      await this.attachListeners();
+      await new Promise((r) => setTimeout(r, 150));
     }
     const offset = Number(this.latestRawDeg.toFixed(1));
     saveSettings({ zeroOffset: offset });
+    if (!wasListening && this.sampleCallbacks.size === 0) {
+      await this.stop();
+    }
     return offset;
   }
 }

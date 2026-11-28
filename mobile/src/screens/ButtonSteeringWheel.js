@@ -120,7 +120,7 @@ export function renderButtonSteeringWheel(container, navigate) {
       </section>
 
       <!-- RIGHT THUMB ZONE: VERTICAL BRK & GAS BARS + GEAR UP -->
-      <aside aria-label="Brake and Acceleration Controls" class="w-40 sm:w-44 shrink-0 rounded-lg liquid-glass p-gutter-sm flex flex-col justify-between gap-gutter-sm">
+      <aside aria-label="Brake and Acceleration Controls" class="w-44 sm:w-52 shrink-0 rounded-lg liquid-glass p-gutter-sm flex flex-col justify-between gap-gutter-sm">
         <button id="btn-gear-up" type="button" aria-label="Gear up" class="w-full py-gutter-sm rounded liquid-glass-sub text-dark-on-surface font-mono text-mono-sm uppercase active:scale-95 transition-transform duration-state-change">
           <span>UP ▶</span>
         </button>
@@ -129,7 +129,7 @@ export function renderButtonSteeringWheel(container, navigate) {
           <!-- Vertical Brake Bar -->
           <div class="flex flex-col items-center justify-between gap-gutter-xs">
             <span class="font-label text-label-sm text-dark-secondary uppercase">BRK</span>
-            <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+            <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
               <div id="brake-fill" class="w-full bg-shift-red pointer-events-none" style="height: 0%"></div>
             </div>
             <span id="brake-pct" class="font-mono text-mono-sm text-dark-secondary tabular-nums">0%</span>
@@ -138,7 +138,7 @@ export function renderButtonSteeringWheel(container, navigate) {
           <!-- Vertical Gas Bar -->
           <div class="flex flex-col items-center justify-between gap-gutter-xs">
             <span class="font-label text-label-sm text-petronas-teal uppercase">GAS</span>
-            <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+            <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
               <div id="throttle-fill" class="w-full bg-shift-green pointer-events-none" style="height: 0%"></div>
             </div>
             <span id="throttle-pct" class="font-mono text-mono-sm text-petronas-teal tabular-nums">0%</span>
@@ -316,6 +316,35 @@ export function renderButtonSteeringWheel(container, navigate) {
     if (typeof data.rpm === 'number') state.rpm = data.rpm;
     if (typeof data.ers === 'number') state.ersPct = data.ers;
     if (typeof data.position === 'number' && data.position > 0) state.position = data.position;
+    if (typeof data.drs === 'boolean') {
+      state.drs = data.drs;
+      const drsBtn = document.getElementById('btn-drs');
+      if (drsBtn) {
+        drsBtn.classList.toggle('ring-2', data.drs);
+        drsBtn.classList.toggle('ring-white', data.drs);
+        drsBtn.classList.toggle('bg-shift-green/25', Boolean(data.drsAllowed && !data.drs));
+      }
+    }
+    if (typeof data.pitLimiter === 'boolean') {
+      state.pit = data.pitLimiter;
+      const pitBtn = document.getElementById('btn-pit');
+      if (pitBtn) {
+        pitBtn.classList.toggle('ring-2', data.pitLimiter);
+        pitBtn.classList.toggle('ring-white', data.pitLimiter);
+      }
+    }
+    if (typeof data.track === 'string') {
+      const banner = document.getElementById('lcd-status-banner');
+      if (banner) banner.textContent = `${data.track} • ${data.weather || 'DRY'}`;
+    }
+    if (typeof data.mix === 'string') {
+      const el = document.getElementById('val-strat');
+      if (el) el.textContent = data.mix;
+    }
+    if (typeof data.ersMode === 'string') {
+      const el = document.getElementById('val-hpp');
+      if (el) el.textContent = data.ersMode;
+    }
     updateLcd();
   });
 

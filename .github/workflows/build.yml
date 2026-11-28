@@ -45,6 +45,13 @@ jobs:
         run: |
           npx cap add android
           sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          python3 -c "
+          p = 'android/app/src/main/res/values/styles.xml'
+          s = open(p).read()
+          inject = '<item name=\"android:windowLayoutInDisplayCutoutMode\">shortEdges</item>\n        <item name=\"android:windowFullscreen\">true</item>\n    </style>'
+          s = s.replace('</style>', inject, 1)
+          open(p, 'w').write(s)
+          "
           npx cap sync android
       - name: Build Android APK
         working-directory: mobile/android

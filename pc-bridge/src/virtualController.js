@@ -31,6 +31,17 @@ export async function createVirtualController() {
       }, durationMs);
     };
 
+    const pulseDpad = (x, y, durationMs = 70) => {
+      controller.axis.dpadHorz.setValue(x);
+      controller.axis.dpadVert.setValue(y);
+      controller.update();
+      setTimeout(() => {
+        controller.axis.dpadHorz.setValue(0);
+        controller.axis.dpadVert.setValue(0);
+        controller.update();
+      }, durationMs);
+    };
+
     return {
       active: true,
       setAxes({ steering, throttle, brake }) {
@@ -72,8 +83,30 @@ export async function createVirtualController() {
             break;
           case 'bbal':
           case 'diff':
-          case 'rotary':
-            pulseButton(value && String(value).includes('-') ? 'LEFT_THUMB' : 'RIGHT_THUMB');
+            pulseDpad(value && value.dir === '-' ? -1 : 1, 0);
+            break;
+          case 'rotary': {
+            const dial = value && value.dial;
+            if (dial === 'hpp' || dial === 'soc') {
+              pulseButton('B');
+            } else if (dial === 'tyre' || dial === 'grip') {
+              pulseDpad(0, -1);
+            } else {
+              pulseDpad(0, 1);
+            }
+            break;
+          }
+          case 'dpad_up':
+            pulseDpad(0, 1);
+            break;
+          case 'dpad_down':
+            pulseDpad(0, -1);
+            break;
+          case 'dpad_left':
+            pulseDpad(-1, 0);
+            break;
+          case 'dpad_right':
+            pulseDpad(1, 0);
             break;
           default:
             break;

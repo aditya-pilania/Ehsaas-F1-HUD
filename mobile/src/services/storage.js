@@ -3,8 +3,8 @@ const STORAGE_KEY = 'ehsaas_f1_settings_v1';
 export const DEFAULT_SETTINGS = {
   team: 'w11',
   controlMode: 'tilt',
-  lockAngle: 270,
-  deadzone: 3,
+  lockAngle: 120,
+  deadzone: 1,
   sensitivity: 1.2,
   zeroOffset: 0,
   haptics: true,

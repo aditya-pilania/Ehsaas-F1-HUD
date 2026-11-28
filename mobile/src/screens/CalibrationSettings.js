@@ -3,6 +3,8 @@ import { triggerHaptic } from '../services/haptics.js';
 import { motionSteer } from '../services/motion.js';
 import { wsClient } from '../services/wsClient.js';
 
+const LOCK_ANGLES = [90, 120, 180, 270];
+
 export function renderCalibrationSettings(container, navigate) {
   document.body.className = 'cockpit-ambient text-dark-on-background w-screen h-screen overflow-hidden select-none';
   let settings = getSettings();
@@ -36,13 +38,23 @@ export function renderCalibrationSettings(container, navigate) {
               <span id="zero-status" class="font-mono text-mono-sm text-petronas-teal tabular-nums">${Number(settings.zeroOffset).toFixed(1)}° ZERO</span>
             </div>
 
+            <!-- Live Steering Preview Bar -->
+            <div class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-sm p-gutter-xs flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">LIVE TILT</span>
+                <span id="calib-live-deg" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">0.0° (0.00)</span>
+              </div>
+              <div class="relative w-full h-2.5 rounded-full bg-dark-surface-container overflow-hidden">
+                <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-dark-outline-variant"></div>
+                <div id="calib-live-bar" class="absolute top-0 bottom-0 w-3 -ml-1.5 rounded-full bg-petronas-teal transition-none" style="left: 50%"></div>
+              </div>
+            </div>
+
             <!-- Max Lock Angle -->
             <div class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">MAX LOCK ANGLE</span>
-              <div class="grid grid-cols-3 gap-gutter-xs">
-                <button type="button" id="lock-180" class="py-gutter-xs rounded-sm font-mono text-mono-sm">180°</button>
-                <button type="button" id="lock-270" class="py-gutter-xs rounded-sm font-mono text-mono-sm">270°</button>
-                <button type="button" id="lock-360" class="py-gutter-xs rounded-sm font-mono text-mono-sm">360°</button>
+              <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">MAX LOCK ANGLE (FULL TURN)</span>
+              <div class="grid grid-cols-4 gap-gutter-xs">
+                ${LOCK_ANGLES.map((d) => `<button type="button" id="lock-${d}" class="py-gutter-xs rounded-sm font-mono text-mono-sm">${d}°</button>`).join('')}
               </div>
             </div>
 
@@ -61,7 +73,7 @@ export function renderCalibrationSettings(container, navigate) {
                 <label for="sens-slider" class="font-label text-label-sm text-dark-on-surface-variant uppercase">SENSITIVITY</label>
                 <span id="sens-val" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">${Number(settings.sensitivity).toFixed(1)}x</span>
               </div>
-              <input id="sens-slider" type="range" min="5" max="20" value="${Math.round(settings.sensitivity * 10)}" class="w-full accent-petronas-teal cursor-pointer" />
+              <input id="sens-slider" type="range" min="5" max="25" value="${Math.round(settings.sensitivity * 10)}" class="w-full accent-petronas-teal cursor-pointer" />
             </div>
 
             <!-- Toggles + Calibrate Zero -->
@@ -120,7 +132,7 @@ export function renderCalibrationSettings(container, navigate) {
 
   function syncUi() {
     settings = getSettings();
-    [180, 270, 360].forEach((d) => {
+    LOCK_ANGLES.forEach((d) => {
       const el = document.getElementById(`lock-${d}`);
       el.className =
         d === settings.lockAngle
@@ -148,7 +160,7 @@ export function renderCalibrationSettings(container, navigate) {
     navigate('menu');
   });
 
-  [180, 270, 360].forEach((deg) => {
+  LOCK_ANGLES.forEach((deg) => {
     document.getElementById(`lock-${deg}`).addEventListener('click', () => {
       triggerHaptic('light');
       saveSettings({ lockAngle: deg });
@@ -226,6 +238,16 @@ export function renderCalibrationSettings(container, navigate) {
     }, 1600);
   });
 
+  const onSample = ({ rawDeg, normalized }) => {
+    const degEl = document.getElementById('calib-live-deg');
+    const barEl = document.getElementById('calib-live-bar');
+    if (degEl) degEl.textContent = `${rawDeg.toFixed(1)}° (${normalized.toFixed(2)})`;
+    if (barEl) barEl.style.left = `${(normalized * 50 + 50).toFixed(1)}%`;
+  };
+  motionSteer.start(onSample);
+
   syncUi();
-  return () => {};
+  return () => {
+    motionSteer.stop(onSample);
+  };
 }

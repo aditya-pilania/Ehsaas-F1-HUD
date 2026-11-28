@@ -33,8 +33,8 @@ const TEAM_CONFIG = {
       { id: 'ack', label: 'ACK', action: 'ack' }
     ],
     rotaries: [
-      { key: 'strat', label: 'STRAT', modes: ['MODE 1', 'MODE 2', 'MODE 3', 'MODE 4', 'MODE 5', 'MODE 6'], idx: 2, color: 'text-dark-tertiary', border: 'border-dark-tertiary', needle: 'bg-dark-tertiary' },
-      { key: 'hpp', label: 'HPP / ERS', modes: ['NONE', 'LOW', 'MED', 'HOTLAP', 'OVT'], idx: 3, color: 'text-petronas-teal', border: 'border-petronas-teal', needle: 'bg-petronas-teal' },
+      { key: 'strat', label: 'STRAT', modes: ['LEAN', 'STD', 'RICH', 'MAX'], idx: 1, color: 'text-dark-tertiary', border: 'border-dark-tertiary', needle: 'bg-dark-tertiary' },
+      { key: 'hpp', label: 'HPP / ERS', modes: ['NONE', 'MED', 'HOTLAP', 'OVT'], idx: 1, color: 'text-petronas-teal', border: 'border-petronas-teal', needle: 'bg-petronas-teal' },
       { key: 'tyre', label: 'TYRE', modes: ['SOFT C3', 'MED C2', 'HARD C1', 'INTER', 'WET'], idx: 0, color: 'text-dark-secondary', border: 'border-dark-secondary', needle: 'bg-shift-red' }
     ]
   },
@@ -68,9 +68,9 @@ const TEAM_CONFIG = {
       { id: 'ack', label: 'ACK', action: 'ack' }
     ],
     rotaries: [
-      { key: 'charge', label: 'CHARGE', modes: ['RACE', 'QUAL', 'PASS', 'HOT'], idx: 0, color: 'text-dark-tertiary', border: 'border-dark-tertiary', needle: 'bg-dark-tertiary' },
-      { key: 'soc', label: 'SOC / ERS', modes: ['SOC 1', 'SOC 2', 'SOC 3', 'SOC 4', 'SOC 5', 'SOC 6'], idx: 3, color: 'text-dark-secondary', border: 'border-dark-secondary', needle: 'bg-shift-red' },
-      { key: 'grip', label: 'GRIP', modes: ['DRY', 'INTER', 'WET'], idx: 0, color: 'text-petronas-teal', border: 'border-petronas-teal', needle: 'bg-petronas-teal' }
+      { key: 'charge', label: 'CHARGE', modes: ['LEAN', 'STD', 'RICH', 'MAX'], idx: 1, color: 'text-dark-tertiary', border: 'border-dark-tertiary', needle: 'bg-dark-tertiary' },
+      { key: 'soc', label: 'SOC / ERS', modes: ['NONE', 'MED', 'HOTLAP', 'OVT'], idx: 1, color: 'text-dark-secondary', border: 'border-dark-secondary', needle: 'bg-shift-red' },
+      { key: 'grip', label: 'TYRE', modes: ['SOFT', 'MED', 'HARD', 'INTER', 'WET'], idx: 0, color: 'text-petronas-teal', border: 'border-petronas-teal', needle: 'bg-petronas-teal' }
     ]
   },
   mcl35: {
@@ -103,8 +103,8 @@ const TEAM_CONFIG = {
       { id: 'ack', label: 'OK', action: 'ack' }
     ],
     rotaries: [
-      { key: 'mix', label: 'FUEL MIX', modes: ['LEAN', 'STD', 'RICH', 'MAX'], idx: 2, color: 'text-dark-tertiary', border: 'border-dark-tertiary', needle: 'bg-dark-tertiary' },
-      { key: 'hpp', label: 'ERS MODE', modes: ['BUILD', 'DEPLOY', 'OVT', 'QUAL'], idx: 1, color: 'text-petronas-teal', border: 'border-petronas-teal', needle: 'bg-petronas-teal' },
+      { key: 'mix', label: 'FUEL MIX', modes: ['LEAN', 'STD', 'RICH', 'MAX'], idx: 1, color: 'text-dark-tertiary', border: 'border-dark-tertiary', needle: 'bg-dark-tertiary' },
+      { key: 'hpp', label: 'ERS MODE', modes: ['NONE', 'MED', 'HOTLAP', 'OVT'], idx: 1, color: 'text-petronas-teal', border: 'border-petronas-teal', needle: 'bg-petronas-teal' },
       { key: 'tyre', label: 'TYRE', modes: ['SOFT C4', 'MED C3', 'HARD C2', 'INTER', 'WET'], idx: 0, color: 'text-dark-secondary', border: 'border-dark-secondary', needle: 'bg-shift-red' }
     ]
   }
@@ -124,30 +124,42 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     position: 1,
     lap: 1,
     totalLaps: 52,
+    track: '',
+    weather: 'DRY',
+    safetyCar: 'NONE',
+    fiaFlag: 'NONE',
+    pitLimiter: false,
+    pitLimit: 60,
     delta: '+0.000',
     ersPct: 100,
-    fuel: '+0.00 L',
+    ersMode: 'MED',
+    ersHarvest: 0,
+    fuel: '0.00 LP',
     mixLabel: 'STD',
     lastLap: '--:--.---',
     tyreTemps: [90, 90, 90, 90],
-    bbal: 56.5,
+    tyreCompound: '',
+    tyreAge: 0,
+    bbal: 56,
     diff: 60,
     mfdPage: 0,
+    ackTimer: 0,
+    drsAllowed: false,
     flags: { drs: false, ovt: false, k1: false, ot: false, pit: false, das: false, slow: false, radio: false },
     rotaryIdx: cfg.rotaries.map((r) => r.idx)
   };
 
   container.innerHTML = `
-    <main class="w-full h-full flex items-stretch gap-gutter-sm p-gutter-xs sm:p-gutter-sm">
-      <!-- LEFT SIDE: GEAR DOWN + THICK VERTICAL BRAKE BAR (0-100%) -->
-      <aside aria-label="Brake Strength Control" class="w-16 sm:w-20 shrink-0 rounded-lg liquid-glass p-gutter-xs flex flex-col items-center justify-between gap-gutter-xs">
+    <main class="w-full h-full flex items-stretch gap-gutter-xs sm:gap-gutter-sm p-gutter-xs">
+      <!-- LEFT SIDE: GEAR DOWN + WIDE VERTICAL BRAKE BAR (0-100%) -->
+      <aside aria-label="Brake Strength Control" class="w-24 sm:w-28 shrink-0 rounded-lg liquid-glass p-gutter-xs flex flex-col items-center justify-between gap-gutter-xs">
         <button id="btn-gear-down" type="button" aria-label="Gear down" class="w-full py-gutter-sm px-gutter-xs rounded liquid-glass-sub text-dark-on-surface font-mono text-mono-sm uppercase active:scale-95 transition-transform duration-state-change flex items-center justify-center">
           <span>◀ DN</span>
         </button>
 
         <span class="font-label text-label-sm text-dark-secondary uppercase tracking-wider">BRK</span>
 
-        <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-12 sm:w-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+        <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
           <div id="brake-fill" class="w-full bg-shift-red pointer-events-none" style="height: 0%"></div>
           <div class="absolute inset-0 flex flex-col justify-between py-gutter-xs pointer-events-none opacity-40">
             <span class="w-full border-t border-dark-outline-variant"></span>
@@ -160,24 +172,27 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       </aside>
 
       <!-- STEERING WHEEL CHASSIS -->
-      <section class="relative flex-1 min-w-0 rounded-lg liquid-glass carbon-weave p-gutter-sm flex flex-col justify-between gap-gutter-xs">
-        <!-- Top Shift Light LED Bridge + Menu / Link -->
-        <div class="flex items-center justify-between gap-gutter-sm">
+      <section class="relative flex-1 min-w-0 rounded-lg liquid-glass carbon-weave p-gutter-xs sm:p-gutter-sm flex flex-col justify-between gap-gutter-xs">
+        <!-- Top Shift Light LED Bridge + Menu / Zero / Link -->
+        <div class="flex items-center justify-between gap-gutter-xs">
           <button id="btn-exit-menu" type="button" class="px-gutter-sm py-gutter-xs rounded-sm liquid-glass-sub text-dark-on-surface-variant font-label text-label-sm uppercase flex items-center gap-gutter-xs active:scale-95">
             <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
             <span>MENU</span>
           </button>
 
-          <div id="rpm-leds" class="flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full liquid-glass-lcd" aria-label="RPM Shift Lights"></div>
+          <div id="rpm-leds" class="flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full liquid-glass-lcd" aria-label="RPM Shift Lights"></div>
 
-          <div class="flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm liquid-glass-sub">
-            <span id="ws-dot" class="inline-block w-2 h-2 rounded-full bg-dark-tertiary"></span>
-            <span id="steer-readout" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">0.00</span>
+          <div class="flex items-center gap-gutter-xs">
+            <button id="btn-hud-zero" type="button" title="Re-center tilt steering" class="px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub text-petronas-teal font-label text-label-sm uppercase active:scale-95">ZERO</button>
+            <div class="flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm liquid-glass-sub">
+              <span id="ws-dot" class="inline-block w-2 h-2 rounded-full bg-dark-tertiary"></span>
+              <span id="steer-readout" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">0.00</span>
+            </div>
           </div>
         </div>
 
         <!-- Main 3-Column Wheel Body -->
-        <div class="grid grid-cols-12 gap-gutter-sm items-stretch flex-1 min-h-0">
+        <div class="grid grid-cols-12 gap-gutter-xs sm:gap-gutter-sm items-stretch flex-1 min-h-0">
           <!-- LEFT GRIP & THUMB BUTTONS -->
           <div class="col-span-3 flex flex-col justify-between gap-gutter-xs liquid-glass-sub grip-texture rounded-md p-gutter-xs sm:p-gutter-sm">
             <div class="grid grid-cols-2 gap-gutter-xs">
@@ -204,7 +219,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
             <article class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-xs flex flex-col gap-gutter-xs">
               <header class="flex items-center justify-between px-gutter-xs">
                 <h3 class="font-label text-label-sm text-dark-on-surface-variant uppercase">${cfg.bbalLabel}</h3>
-                <span id="val-bbal" class="font-mono text-mono-sm text-dark-tertiary tabular-nums">56.5%</span>
+                <span id="val-bbal" class="font-mono text-mono-sm text-dark-tertiary tabular-nums">56%</span>
               </header>
               <footer class="flex items-center gap-gutter-xs">
                 <button id="btn-bbal-minus" type="button" class="flex-1 py-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-mono-sm active:scale-95">-</button>
@@ -215,13 +230,13 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
           <!-- CENTRAL HIGH-CONTRAST LCD DISPLAY -->
           <div class="col-span-6 liquid-glass-lcd rounded-md p-gutter-sm flex flex-col justify-between gap-gutter-xs">
-            <div class="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-xs">
-              <div class="flex items-center gap-gutter-xs">
+            <div class="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-xs gap-gutter-xs">
+              <div class="flex items-center gap-gutter-xs shrink-0">
                 <span id="lcd-pos" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm ${cfg.badgeClass} font-mono text-mono-sm tabular-nums">P1</span>
                 <span id="lcd-lap" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">L1/52</span>
               </div>
               <span id="lcd-status-banner" class="font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate">${cfg.trackBanner}</span>
-              <span id="lcd-delta" class="font-mono text-mono-sm text-shift-green tabular-nums">+0.000</span>
+              <span id="lcd-delta" class="font-mono text-mono-sm text-shift-green tabular-nums shrink-0">+0.000</span>
             </div>
 
             <div class="grid grid-cols-12 gap-gutter-xs items-center">
@@ -270,7 +285,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
               <div id="mfd-page-0" class="grid grid-cols-3 gap-gutter-xs">
                 <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
                   <span class="font-label text-label-sm text-dark-on-surface-variant">FUEL</span>
-                  <span id="lcd-fuel" class="font-mono text-mono-sm text-shift-green tabular-nums">+0.00 L</span>
+                  <span id="lcd-fuel" class="font-mono text-mono-sm text-shift-green tabular-nums">0.00 LP</span>
                 </div>
                 <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
                   <span class="font-label text-label-sm text-dark-on-surface-variant">MIX</span>
@@ -356,16 +371,16 @@ export function renderWheelHud(container, navigate, team = 'w11') {
         </div>
 
         <!-- Lower Rotary Dial Cluster -->
-        <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-xs border-t border-dark-outline-variant">
+        <div class="grid grid-cols-3 gap-gutter-xs sm:gap-gutter-sm pt-gutter-xs border-t border-dark-outline-variant">
           ${cfg.rotaries
             .map(
               (r, idx) => `
-            <button id="rotary-btn-${idx}" type="button" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-xs rounded liquid-glass-sub transition-colors duration-rotary-click active:scale-95">
-              <div class="flex flex-col items-start">
+            <button id="rotary-btn-${idx}" type="button" class="flex items-center justify-between gap-gutter-xs px-gutter-sm py-gutter-xs rounded liquid-glass-sub transition-colors duration-rotary-click active:scale-95">
+              <div class="flex flex-col items-start min-w-0">
                 <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">${r.label}</span>
-                <span id="val-rotary-${idx}" class="font-mono text-mono-md ${r.color} tabular-nums">${r.modes[r.idx]}</span>
+                <span id="val-rotary-${idx}" class="font-mono text-mono-sm sm:text-mono-md ${r.color} tabular-nums truncate">${r.modes[r.idx]}</span>
               </div>
-              <div id="dial-rotary-${idx}" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-dark-surface-container-highest rotary-knurl border-2 ${r.border} flex items-center justify-center transition-transform duration-rotary-click ease-rotary-click">
+              <div id="dial-rotary-${idx}" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-dark-surface-container-highest rotary-knurl border-2 ${r.border} flex items-center justify-center transition-transform duration-rotary-click ease-rotary-click">
                 <span class="w-1 h-3.5 ${r.needle} rounded-full"></span>
               </div>
             </button>`
@@ -374,15 +389,15 @@ export function renderWheelHud(container, navigate, team = 'w11') {
         </div>
       </section>
 
-      <!-- RIGHT SIDE: GEAR UP + THICK VERTICAL ACCELERATION BAR (0-100%) -->
-      <aside aria-label="Acceleration Control" class="w-16 sm:w-20 shrink-0 rounded-lg liquid-glass p-gutter-xs flex flex-col items-center justify-between gap-gutter-xs">
+      <!-- RIGHT SIDE: GEAR UP + WIDE VERTICAL ACCELERATION BAR (0-100%) -->
+      <aside aria-label="Acceleration Control" class="w-24 sm:w-28 shrink-0 rounded-lg liquid-glass p-gutter-xs flex flex-col items-center justify-between gap-gutter-xs">
         <button id="btn-gear-up" type="button" aria-label="Gear up" class="w-full py-gutter-sm px-gutter-xs rounded liquid-glass-sub text-dark-on-surface font-mono text-mono-sm uppercase active:scale-95 transition-transform duration-state-change flex items-center justify-center">
           <span>UP ▶</span>
         </button>
 
         <span class="font-label text-label-sm ${cfg.gasColor} uppercase tracking-wider">GAS</span>
 
-        <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-12 sm:w-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+        <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
           <div id="throttle-fill" class="w-full bg-shift-green pointer-events-none" style="height: 0%"></div>
           <div class="absolute inset-0 flex flex-col justify-between py-gutter-xs pointer-events-none opacity-40">
             <span class="w-full border-t border-dark-outline-variant"></span>
@@ -396,21 +411,78 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     </main>
   `;
 
-  function renderShiftLeds() {
-    const el = document.getElementById('rpm-leds');
-    if (!el) return;
-    const activeCount = Math.min(15, Math.max(0, Math.round(((state.rpm - 7500) / 5000) * 15)));
-    let html = '';
+  // Pre-build 15 shift LEDs once so 60Hz updates only mutate classes when needed
+  const rpmLedsEl = document.getElementById('rpm-leds');
+  const ledNodes = [];
+  if (rpmLedsEl) {
     for (let i = 0; i < 15; i++) {
+      const span = document.createElement('span');
+      span.className = 'inline-block w-2.5 h-2.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant';
+      rpmLedsEl.appendChild(span);
+      ledNodes.push(span);
+    }
+  }
+  let lastLedCount = -1;
+
+  function renderShiftLeds() {
+    const activeCount = Math.min(15, Math.max(0, Math.round(((state.rpm - 7500) / 5000) * 15)));
+    if (activeCount === lastLedCount) return;
+    lastLedCount = activeCount;
+    for (let i = 0; i < ledNodes.length; i++) {
       let colorClass = 'bg-dark-surface-container-high';
       if (i < activeCount) {
         if (i < 5) colorClass = 'bg-shift-green';
         else if (i < 10) colorClass = 'bg-shift-red';
         else colorClass = 'bg-shift-blue';
       }
-      html += `<span class="inline-block w-2.5 h-2.5 rounded-full ${colorClass} border border-dark-outline-variant"></span>`;
+      ledNodes[i].className = `inline-block w-2.5 h-2.5 rounded-full ${colorClass} border border-dark-outline-variant`;
     }
-    el.innerHTML = html;
+  }
+
+  function updateBanner() {
+    if (Date.now() < state.ackTimer) return;
+    const banner = document.getElementById('lcd-status-banner');
+    if (!banner) return;
+
+    if (state.safetyCar === 'SC') {
+      banner.textContent = 'SAFETY CAR DEPLOYED';
+      banner.className = 'font-label text-label-sm text-dark-tertiary uppercase tracking-wider truncate';
+    } else if (state.safetyCar === 'VSC') {
+      banner.textContent = 'VIRTUAL SAFETY CAR';
+      banner.className = 'font-label text-label-sm text-dark-tertiary uppercase tracking-wider truncate';
+    } else if (state.fiaFlag && state.fiaFlag !== 'NONE' && state.fiaFlag !== 'GREEN') {
+      banner.textContent = `${state.fiaFlag} FLAG`;
+      banner.className = `font-label text-label-sm ${state.fiaFlag === 'RED' ? 'text-shift-red' : 'text-dark-tertiary'} uppercase tracking-wider truncate`;
+    } else if (state.pitLimiter) {
+      banner.textContent = `PIT LIMITER • ${state.pitLimit} KM/H`;
+      banner.className = 'font-label text-label-sm text-dark-secondary uppercase tracking-wider truncate';
+    } else if (state.track) {
+      banner.textContent = `${state.track} • ${state.weather}`;
+      banner.className = 'font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate';
+    } else {
+      banner.textContent = cfg.trackBanner;
+      banner.className = 'font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate';
+    }
+  }
+
+  function syncFlagHighlights() {
+    const drsBtn = document.getElementById('btn-flag-drs');
+    if (drsBtn) {
+      drsBtn.classList.toggle('ring-2', state.flags.drs);
+      drsBtn.classList.toggle('ring-white', state.flags.drs);
+      drsBtn.classList.toggle('bg-shift-green/25', state.drsAllowed && !state.flags.drs);
+    }
+    const pitBtn = document.getElementById('btn-flag-pit');
+    if (pitBtn) {
+      pitBtn.classList.toggle('ring-2', state.pitLimiter || state.flags.pit);
+      pitBtn.classList.toggle('ring-white', state.pitLimiter || state.flags.pit);
+    }
+    const ovtBtn = document.getElementById('btn-flag-ovt') || document.getElementById('btn-flag-ot') || document.getElementById('btn-flag-k1');
+    if (ovtBtn) {
+      const ovtOn = state.ersMode === 'OVT' || state.flags.ovt || state.flags.ot || state.flags.k1;
+      ovtBtn.classList.toggle('ring-2', ovtOn);
+      ovtBtn.classList.toggle('ring-white', ovtOn);
+    }
   }
 
   function updateLcd() {
@@ -420,13 +492,19 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     document.getElementById('lcd-rpm').textContent = Math.round(state.rpm).toLocaleString('en-US');
     document.getElementById('lcd-pos').textContent = `P${state.position}`;
     document.getElementById('lcd-lap').textContent = `L${state.lap}/${state.totalLaps}`;
-    document.getElementById('lcd-delta').textContent = state.delta;
+
+    const deltaEl = document.getElementById('lcd-delta');
+    deltaEl.textContent = state.delta;
+    deltaEl.className = `font-mono text-mono-sm ${state.delta.startsWith('-') ? 'text-shift-green' : 'text-dark-on-surface-variant'} tabular-nums shrink-0`;
+
     document.getElementById('lcd-ers-pct').textContent = `${cfg.ersLabel} ${Math.round(state.ersPct)}%`;
     document.getElementById('lcd-ers-deploy').textContent = `${Math.round(state.ersPct)}%`;
+    document.getElementById('lcd-ers-harvest').textContent = `${Math.round(state.ersHarvest)}%`;
     document.getElementById('lcd-fuel').textContent = state.fuel;
     document.getElementById('lcd-mix').textContent = state.mixLabel;
     document.getElementById('lcd-lastlap').textContent = state.lastLap;
-    document.getElementById('lcd-drs-state').textContent = state.flags.drs ? 'OPEN' : 'OFF';
+    document.getElementById('lcd-drs-state').textContent = state.flags.drs ? 'OPEN' : state.drsAllowed ? 'READY' : 'OFF';
+    document.getElementById('val-bbal').textContent = `${Math.round(state.bbal)}%`;
 
     const [fl, fr, rl, rr] = state.tyreTemps;
     document.getElementById('tyre-fl').textContent = `${Math.round(fl)}°C`;
@@ -442,6 +520,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     document.getElementById('brake-fill').style.height = `${state.brake}%`;
     document.getElementById('brake-pct').textContent = `${state.brake}%`;
     document.getElementById('brake-track').setAttribute('aria-valuenow', String(state.brake));
+
+    updateBanner();
+    syncFlagHighlights();
     renderShiftLeds();
   }
 
@@ -470,6 +551,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     const val = r.modes[state.rotaryIdx[idx]];
     document.getElementById(`val-rotary-${idx}`).textContent = val;
     document.getElementById(`dial-rotary-${idx}`).style.transform = `rotate(${state.rotaryIdx[idx] * 45}deg)`;
+    if (idx === 2) {
+      setMfdPage(state.mfdPage === 1 ? 0 : 1);
+    }
     wsClient.sendEvent('rotary', { dial: r.key, value: val });
   }
 
@@ -510,6 +594,18 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     navigate('menu');
   });
 
+  document.getElementById('btn-hud-zero').addEventListener('click', async () => {
+    triggerHaptic('medium');
+    await motionSteer.calibrateZero();
+    const btn = document.getElementById('btn-hud-zero');
+    if (btn) {
+      btn.textContent = 'OK';
+      setTimeout(() => {
+        if (btn.isConnected) btn.textContent = 'ZERO';
+      }, 900);
+    }
+  });
+
   document.getElementById('btn-gear-down').addEventListener('click', () => {
     triggerHaptic('medium');
     wsClient.sendEvent('gear_down', true);
@@ -544,39 +640,40 @@ export function renderWheelHud(container, navigate, team = 'w11') {
   document.getElementById('btn-ack').addEventListener('click', () => {
     triggerHaptic('light');
     wsClient.sendEvent('ack', true);
+    state.ackTimer = Date.now() + 1800;
     const banner = document.getElementById('lcd-status-banner');
     banner.textContent = 'BOX THIS LAP • CONFIRMED';
     setTimeout(() => {
-      if (banner.isConnected) banner.textContent = state.flags.pit ? 'PIT LIMITER • 60 KM/H' : cfg.trackBanner;
-    }, 1800);
+      if (banner.isConnected) updateBanner();
+    }, 1850);
   });
 
   document.getElementById('btn-bbal-minus').addEventListener('click', () => {
     triggerSelectionHaptic();
-    state.bbal = Math.max(50.0, +(state.bbal - 0.5).toFixed(1));
-    document.getElementById('val-bbal').textContent = `${state.bbal.toFixed(1)}%`;
-    wsClient.sendEvent('bbal', state.bbal);
+    state.bbal = Math.max(50, state.bbal - 1);
+    document.getElementById('val-bbal').textContent = `${state.bbal}%`;
+    wsClient.sendEvent('bbal', { dir: '-', value: state.bbal });
   });
 
   document.getElementById('btn-bbal-plus').addEventListener('click', () => {
     triggerSelectionHaptic();
-    state.bbal = Math.min(65.0, +(state.bbal + 0.5).toFixed(1));
-    document.getElementById('val-bbal').textContent = `${state.bbal.toFixed(1)}%`;
-    wsClient.sendEvent('bbal', state.bbal);
+    state.bbal = Math.min(70, state.bbal + 1);
+    document.getElementById('val-bbal').textContent = `${state.bbal}%`;
+    wsClient.sendEvent('bbal', { dir: '+', value: state.bbal });
   });
 
   document.getElementById('btn-diff-minus').addEventListener('click', () => {
     triggerSelectionHaptic();
     state.diff = Math.max(50, state.diff - 5);
     document.getElementById('val-diff').textContent = `${state.diff}%`;
-    wsClient.sendEvent('diff', state.diff);
+    wsClient.sendEvent('diff', { dir: '-', value: state.diff });
   });
 
   document.getElementById('btn-diff-plus').addEventListener('click', () => {
     triggerSelectionHaptic();
     state.diff = Math.min(100, state.diff + 5);
     document.getElementById('val-diff').textContent = `${state.diff}%`;
-    wsClient.sendEvent('diff', state.diff);
+    wsClient.sendEvent('diff', { dir: '+', value: state.diff });
   });
 
   container.querySelectorAll('[data-flag]').forEach((btn) => {
@@ -609,14 +706,38 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     if (typeof data.gear === 'number') state.gear = data.gear;
     if (typeof data.rpm === 'number') state.rpm = data.rpm;
     if (typeof data.ers === 'number') state.ersPct = data.ers;
-    if (typeof data.fuel === 'number') state.fuel = `${data.fuel >= 0 ? '+' : ''}${data.fuel.toFixed(2)} L`;
+    if (typeof data.ersHarvest === 'number') state.ersHarvest = data.ersHarvest;
+    if (typeof data.ersMode === 'string') {
+      state.ersMode = data.ersMode;
+      const el = document.getElementById('val-rotary-1');
+      if (el) el.textContent = data.ersMode;
+    }
+    if (typeof data.fuel === 'number') state.fuel = `${data.fuel >= 0 ? '+' : ''}${data.fuel.toFixed(2)} LP`;
     if (Array.isArray(data.tyreTemps) && data.tyreTemps.length === 4) state.tyreTemps = data.tyreTemps;
+    if (typeof data.tyreCompound === 'string') {
+      state.tyreCompound = data.tyreCompound;
+      const el = document.getElementById('val-rotary-2');
+      if (el) el.textContent = data.tyreAge > 0 ? `${data.tyreCompound} • ${data.tyreAge}L` : data.tyreCompound;
+    }
+    if (typeof data.tyreAge === 'number') state.tyreAge = data.tyreAge;
     if (typeof data.drs === 'boolean') state.flags.drs = data.drs;
+    if (typeof data.drsAllowed === 'boolean') state.drsAllowed = data.drsAllowed;
+    if (typeof data.pitLimiter === 'boolean') state.pitLimiter = data.pitLimiter;
+    if (typeof data.pitLimit === 'number' && data.pitLimit > 0) state.pitLimit = data.pitLimit;
+    if (typeof data.bbal === 'number' && data.bbal > 0) state.bbal = data.bbal;
     if (typeof data.position === 'number' && data.position > 0) state.position = data.position;
     if (typeof data.lap === 'number' && data.lap > 0) state.lap = data.lap;
     if (typeof data.totalLaps === 'number' && data.totalLaps > 0) state.totalLaps = data.totalLaps;
+    if (typeof data.track === 'string') state.track = data.track;
+    if (typeof data.weather === 'string') state.weather = data.weather;
+    if (typeof data.safetyCar === 'string') state.safetyCar = data.safetyCar;
+    if (typeof data.fiaFlag === 'string') state.fiaFlag = data.fiaFlag;
     if (typeof data.delta === 'string') state.delta = data.delta;
-    if (typeof data.mix === 'string') state.mixLabel = data.mix;
+    if (typeof data.mix === 'string') {
+      state.mixLabel = data.mix;
+      const el = document.getElementById('val-rotary-0');
+      if (el) el.textContent = data.mix;
+    }
     if (typeof data.lastLap === 'string') state.lastLap = data.lastLap;
     updateLcd();
   });
