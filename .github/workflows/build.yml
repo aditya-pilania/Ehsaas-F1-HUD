@@ -57,13 +57,33 @@ jobs:
           from PIL import Image
           import os
           img = Image.open('resources/icon.png').convert('RGBA')
-          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
-          for folder, sz in sizes.items():
+
+          # 1. Legacy Launcher PNGs (48, 72, 96, 144, 192)
+          legacy_sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
+          for folder, sz in legacy_sizes.items():
               d = os.path.join('android/app/src/main/res', folder)
               os.makedirs(d, exist_ok=True)
               resized = img.resize((sz, sz), Image.LANCZOS)
               resized.save(os.path.join(d, 'ic_launcher.png'))
               resized.save(os.path.join(d, 'ic_launcher_round.png'))
+
+          # 2. Modern Android Adaptive Icon Foregrounds (108dp canvas)
+          adaptive_sizes = {'mipmap-mdpi': 108, 'mipmap-hdpi': 162, 'mipmap-xhdpi': 216, 'mipmap-xxhdpi': 324, 'mipmap-xxxhdpi': 432}
+          for folder, sz in adaptive_sizes.items():
+              d = os.path.join('android/app/src/main/res', folder)
+              os.makedirs(d, exist_ok=True)
+              fg = Image.new('RGBA', (sz, sz), (0, 0, 0, 0))
+              target_inner = int(sz * 0.72)
+              inner_logo = img.resize((target_inner, target_inner), Image.LANCZOS)
+              offset = (sz - target_inner) // 2
+              fg.paste(inner_logo, (offset, offset), inner_logo)
+              fg.save(os.path.join(d, 'ic_launcher_foreground.png'))
+
+          # 3. Set adaptive icon background color
+          bg_xml = os.path.join('android/app/src/main/res/values', 'ic_launcher_background.xml')
+          if os.path.exists(bg_xml):
+              with open(bg_xml, 'w') as f:
+                  f.write('<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#FFFFFF</color>\n</resources>\n')
           "
           npx cap sync android
           python3 -c "
