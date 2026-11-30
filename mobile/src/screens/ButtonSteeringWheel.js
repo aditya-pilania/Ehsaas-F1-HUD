@@ -148,10 +148,7 @@ export function renderButtonSteeringWheel(container, navigate) {
                 <div class="fluid-sheen-sweep"></div>
               </div>
               <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-                <div class="telemetry-badge px-2 py-0.5 rounded flex items-baseline justify-center min-w-[38px]">
-                  <span id="brake-pct" class="font-display font-bold text-sm text-white tabular-nums tracking-tight leading-none">0</span>
-                  <span class="text-[8px] font-sans font-medium text-white/50 ml-0.5 leading-none">%</span>
-                </div>
+                <span id="brake-pct" class="pedal-clean-italic tabular-nums">0</span>
               </div>
             </div>
           </div>
@@ -170,10 +167,7 @@ export function renderButtonSteeringWheel(container, navigate) {
                 <div class="fluid-sheen-sweep"></div>
               </div>
               <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-                <div class="telemetry-badge px-2 py-0.5 rounded flex items-baseline justify-center min-w-[38px]">
-                  <span id="throttle-pct" class="font-display font-bold text-sm text-white tabular-nums tracking-tight leading-none">0</span>
-                  <span class="text-[8px] font-sans font-medium text-white/50 ml-0.5 leading-none">%</span>
-                </div>
+                <span id="throttle-pct" class="pedal-clean-italic tabular-nums">0</span>
               </div>
             </div>
           </div>
