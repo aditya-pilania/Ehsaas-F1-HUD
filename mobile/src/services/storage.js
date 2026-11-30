@@ -3,6 +3,7 @@ const STORAGE_KEY = 'ehsaas_f1_settings_v1';
 export const DEFAULT_SETTINGS = {
   team: 'w11',
   controlMode: 'tilt',
+  hudMode: 'casual',
   speedUnit: 'kmh',
   lockAngle: 120,
   deadzone: 1,

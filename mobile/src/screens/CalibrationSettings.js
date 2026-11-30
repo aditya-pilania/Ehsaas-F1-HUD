@@ -77,7 +77,8 @@ export function renderCalibrationSettings(container, navigate) {
             </div>
 
             <!-- Toggles + Calibrate Zero -->
-            <div class="grid grid-cols-3 gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+              <button type="button" id="btn-hud-mode" class="py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub font-label text-label-sm uppercase"></button>
               <button type="button" id="btn-speed-unit" class="py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub font-label text-label-sm uppercase"></button>
               <button type="button" id="btn-haptics" class="py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub font-label text-label-sm uppercase"></button>
               <button type="button" id="btn-zero-gyro" class="py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub text-dark-on-surface font-label text-label-sm uppercase active:scale-95 transition-transform duration-state-change">
@@ -149,6 +150,13 @@ export function renderCalibrationSettings(container, navigate) {
           : 'py-gutter-xs rounded-sm liquid-glass-sub font-mono text-mono-sm text-dark-on-surface-variant';
     });
 
+    const hudBtn = document.getElementById('btn-hud-mode');
+    const isPro = settings.hudMode === 'pro';
+    hudBtn.textContent = `HUD: ${isPro ? 'PRO' : 'CASUAL'}`;
+    hudBtn.className = isPro
+      ? 'py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub border border-dark-tertiary text-dark-tertiary font-label text-label-sm uppercase'
+      : 'py-gutter-sm px-gutter-xs rounded-sm liquid-glass-sub border border-petronas-teal text-petronas-teal font-label text-label-sm uppercase';
+
     const unitBtn = document.getElementById('btn-speed-unit');
     const isMph = settings.speedUnit === 'mph';
     unitBtn.textContent = `UNIT: ${isMph ? 'MPH' : 'KM/H'}`;
@@ -192,6 +200,13 @@ export function renderCalibrationSettings(container, navigate) {
     const val = Number((Number(e.target.value) / 10).toFixed(1));
     document.getElementById('sens-val').textContent = `${val.toFixed(1)}x`;
     saveSettings({ sensitivity: val });
+  });
+
+  document.getElementById('btn-hud-mode').addEventListener('click', () => {
+    const next = getSettings().hudMode === 'pro' ? 'casual' : 'pro';
+    saveSettings({ hudMode: next });
+    triggerHaptic('light');
+    syncUi();
   });
 
   document.getElementById('btn-speed-unit').addEventListener('click', () => {

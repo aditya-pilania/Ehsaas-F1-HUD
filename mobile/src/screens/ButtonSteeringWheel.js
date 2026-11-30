@@ -1,13 +1,15 @@
 import { triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
 import { ButtonSteerController } from '../services/buttonSteer.js';
-import { getSettings } from '../services/storage.js';
+import { getSettings, saveSettings } from '../services/storage.js';
 import { wsClient } from '../services/wsClient.js';
 
 export function renderButtonSteeringWheel(container, navigate) {
-  const speedUnit = getSettings().speedUnit === 'mph' ? 'mph' : 'kmh';
+  const settings = getSettings();
+  const speedUnit = settings.speedUnit === 'mph' ? 'mph' : 'kmh';
   document.body.className = 'cockpit-ambient text-dark-on-background w-screen h-screen overflow-hidden select-none';
 
   const state = {
+    hudMode: settings.hudMode === 'pro' ? 'pro' : 'casual',
     gear: 0,
     rpm: 0,
     speed: 0,
@@ -19,16 +21,16 @@ export function renderButtonSteeringWheel(container, navigate) {
     drs: false,
     ovt: false,
     pit: false,
-    stratIdx: 2,
-    hppIdx: 3
+    stratIdx: 1,
+    hppIdx: 1
   };
 
-  const stratModes = ['MODE 1', 'MODE 2', 'MODE 3', 'MODE 4'];
-  const hppModes = ['NONE', 'MED', 'HIGH', 'HOTLAP', 'OVT'];
+  const stratModes = ['LEAN', 'STD', 'RICH', 'MAX'];
+  const hppModes = ['NONE', 'MED', 'HOTLAP', 'OVT'];
 
   container.innerHTML = `
     <main class="w-full h-full flex items-stretch gap-gutter-sm p-gutter-xs sm:p-gutter-sm">
-      <!-- LEFT THUMB ZONE: STEER LEFT / RIGHT BUTTONS + GEAR DOWN -->
+      <!-- LEFT THUMB ZONE: STEER LEFT / RIGHT BUTTONS + GEAR DOWN + DRS -->
       <aside aria-label="Button Steering Controls" class="w-40 sm:w-44 shrink-0 rounded-lg liquid-glass p-gutter-sm flex flex-col justify-between gap-gutter-sm">
         <div class="flex items-center justify-between">
           <span class="font-label text-label-sm text-petronas-teal uppercase">STEER</span>
@@ -48,7 +50,7 @@ export function renderButtonSteeringWheel(container, navigate) {
           </button>
         </div>
 
-        <!-- Gear Down & Quick Actions -->
+        <!-- Gear Down & DRS -->
         <div class="grid grid-cols-2 gap-gutter-sm">
           <button id="btn-gear-down" type="button" class="py-gutter-sm rounded liquid-glass-sub text-dark-on-surface font-mono text-mono-sm uppercase active:scale-95 transition-transform duration-state-change">
             <span>◀ DN</span>
@@ -59,9 +61,9 @@ export function renderButtonSteeringWheel(container, navigate) {
         </div>
       </aside>
 
-      <!-- CENTER: COMPACT LIQUID GLASS W11 TELEMETRY & MFD -->
+      <!-- CENTER: COMPACT LIQUID GLASS W11 TELEMETRY -->
       <section aria-label="Central Telemetry LCD" class="flex-1 min-w-0 rounded-lg liquid-glass carbon-weave p-gutter-sm sm:p-gutter-md flex flex-col justify-between gap-gutter-sm">
-        <!-- 15-LED RPM Shift Light Bar + Menu -->
+        <!-- 15-LED RPM Shift Light Bar + Menu + Casual/Pro -->
         <div class="flex items-center justify-between gap-gutter-sm">
           <button id="btn-exit-menu" type="button" class="px-gutter-sm py-gutter-xs rounded-sm liquid-glass-sub text-dark-on-surface-variant font-label text-label-sm uppercase flex items-center gap-gutter-xs active:scale-95">
             <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
@@ -70,7 +72,10 @@ export function renderButtonSteeringWheel(container, navigate) {
 
           <div id="rpm-leds" class="flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full liquid-glass-lcd" aria-label="RPM Shift Lights"></div>
 
-          <span id="ws-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-dark-tertiary"></span>
+          <div class="flex items-center gap-gutter-xs">
+            <button id="btn-toggle-hud-mode" type="button" class="px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub font-label text-label-sm uppercase active:scale-95"></button>
+            <span id="ws-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-dark-tertiary"></span>
+          </div>
         </div>
 
         <!-- Central LCD -->
@@ -81,7 +86,7 @@ export function renderButtonSteeringWheel(container, navigate) {
             <span id="lcd-steer-val" class="font-mono text-mono-sm text-shift-green tabular-nums">0.00</span>
           </div>
 
-          <div class="grid grid-cols-12 gap-gutter-sm items-center">
+          <div class="grid grid-cols-12 gap-gutter-sm items-center flex-1">
             <div class="col-span-4 flex flex-col items-start gap-gutter-xs">
               <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">SPEED</span>
               <span id="lcd-speed" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0</span>
@@ -89,34 +94,33 @@ export function renderButtonSteeringWheel(container, navigate) {
             </div>
 
             <div class="col-span-4 flex flex-col items-center justify-center rounded bg-dark-surface-container border border-dark-outline-variant py-gutter-sm">
-              <span id="lcd-gear" class="font-display text-display-lg-mobile sm:text-display-lg text-petronas-teal tabular-nums leading-none">N</span>
+              <span id="lcd-gear" class="font-display text-display-lg text-petronas-teal tabular-nums leading-none">N</span>
             </div>
 
             <div class="col-span-4 flex flex-col items-end gap-gutter-xs">
               <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">RPM</span>
-              <span id="lcd-rpm" class="font-mono text-mono-md sm:text-mono-lg text-dark-on-surface tabular-nums">4,100</span>
+              <span id="lcd-rpm" class="font-mono text-mono-md sm:text-mono-lg text-dark-on-surface tabular-nums">0</span>
               <span id="lcd-ers" class="font-label text-label-sm text-dark-tertiary tabular-nums">ERS 100%</span>
             </div>
           </div>
 
-          <!-- Quick Cockpit Controls Row -->
-          <div class="grid grid-cols-4 gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
-            <button id="btn-ovt" type="button" class="py-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-tertiary border border-dark-tertiary font-label text-label-sm uppercase active:scale-95">OVT</button>
-            <button id="btn-pit" type="button" class="py-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-secondary border border-dark-secondary-container font-label text-label-sm uppercase active:scale-95">PIT</button>
-            <button id="btn-mfd" type="button" class="py-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-label text-label-sm uppercase active:scale-95">MFD</button>
-            <button id="btn-neutral" type="button" class="py-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-label text-label-sm uppercase active:scale-95">N</button>
+          <!-- Quick Cockpit Controls Row (OVT | PIT | MFD) -->
+          <div class="grid grid-cols-3 gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <button id="btn-ovt" type="button" class="py-gutter-sm rounded-sm bg-dark-surface-container-high text-dark-tertiary border border-dark-tertiary font-label text-label-sm uppercase active:scale-95">OVT</button>
+            <button id="btn-pit" type="button" class="py-gutter-sm rounded-sm bg-dark-surface-container-high text-dark-secondary border border-dark-secondary-container font-label text-label-sm uppercase active:scale-95">PIT</button>
+            <button id="btn-mfd" type="button" class="py-gutter-sm rounded-sm bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-label text-label-sm uppercase active:scale-95">MFD</button>
           </div>
         </div>
 
-        <!-- Compact Rotary Strip -->
-        <div class="grid grid-cols-2 gap-gutter-sm">
+        <!-- Pro Mode Only: Compact Fuel Mix / ERS Strip -->
+        <div id="pro-bottom-strip" class="hidden grid grid-cols-2 gap-gutter-sm">
           <button id="btn-rotary-strat" type="button" class="flex items-center justify-between px-gutter-sm py-gutter-xs rounded liquid-glass-sub active:scale-95">
-            <span class="font-label text-label-sm text-dark-on-surface-variant">STRAT</span>
-            <span id="val-strat" class="font-mono text-mono-sm text-dark-tertiary tabular-nums">MODE 3</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant">FUEL MIX</span>
+            <span id="val-strat" class="font-mono text-mono-sm text-dark-tertiary tabular-nums">STD</span>
           </button>
           <button id="btn-rotary-hpp" type="button" class="flex items-center justify-between px-gutter-sm py-gutter-xs rounded liquid-glass-sub active:scale-95">
-            <span class="font-label text-label-sm text-dark-on-surface-variant">ERS</span>
-            <span id="val-hpp" class="font-mono text-mono-sm text-petronas-teal tabular-nums">HOTLAP</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant">ERS MODE</span>
+            <span id="val-hpp" class="font-mono text-mono-sm text-petronas-teal tabular-nums">MED</span>
           </button>
         </div>
       </section>
@@ -128,7 +132,6 @@ export function renderButtonSteeringWheel(container, navigate) {
         </button>
 
         <div class="grid grid-cols-2 gap-gutter-sm flex-1">
-          <!-- Vertical Brake Bar -->
           <div class="flex flex-col items-center justify-between gap-gutter-xs">
             <span class="font-label text-label-sm text-dark-secondary uppercase">BRK</span>
             <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
@@ -137,7 +140,6 @@ export function renderButtonSteeringWheel(container, navigate) {
             <span id="brake-pct" class="font-mono text-mono-sm text-dark-secondary tabular-nums">0%</span>
           </div>
 
-          <!-- Vertical Gas Bar -->
           <div class="flex flex-col items-center justify-between gap-gutter-xs">
             <span class="font-label text-label-sm text-petronas-teal uppercase">GAS</span>
             <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
@@ -149,6 +151,19 @@ export function renderButtonSteeringWheel(container, navigate) {
       </aside>
     </main>
   `;
+
+  function applyHudMode() {
+    const isPro = state.hudMode === 'pro';
+    const modeBtn = document.getElementById('btn-toggle-hud-mode');
+    if (modeBtn) {
+      modeBtn.textContent = isPro ? 'PRO' : 'CASUAL';
+      modeBtn.className = isPro
+        ? 'px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub border border-dark-tertiary text-dark-tertiary font-label text-label-sm uppercase active:scale-95'
+        : 'px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub border border-petronas-teal text-petronas-teal font-label text-label-sm uppercase active:scale-95';
+    }
+    const proStrip = document.getElementById('pro-bottom-strip');
+    if (proStrip) proStrip.classList.toggle('hidden', !isPro);
+  }
 
   function renderShiftLeds() {
     const el = document.getElementById('rpm-leds');
@@ -252,6 +267,13 @@ export function renderButtonSteeringWheel(container, navigate) {
     navigate('menu');
   });
 
+  document.getElementById('btn-toggle-hud-mode').addEventListener('click', () => {
+    triggerHaptic('light');
+    state.hudMode = state.hudMode === 'pro' ? 'casual' : 'pro';
+    saveSettings({ hudMode: state.hudMode });
+    applyHudMode();
+  });
+
   document.getElementById('btn-gear-down').addEventListener('click', () => {
     triggerHaptic('medium');
     wsClient.sendEvent('gear_down', true);
@@ -260,11 +282,6 @@ export function renderButtonSteeringWheel(container, navigate) {
   document.getElementById('btn-gear-up').addEventListener('click', () => {
     triggerHaptic('medium');
     wsClient.sendEvent('gear_up', true);
-  });
-
-  document.getElementById('btn-neutral').addEventListener('click', () => {
-    triggerHaptic('light');
-    wsClient.sendEvent('neutral', true);
   });
 
   document.getElementById('btn-mfd').addEventListener('click', () => {
@@ -291,7 +308,7 @@ export function renderButtonSteeringWheel(container, navigate) {
     triggerSelectionHaptic();
     state.stratIdx = (state.stratIdx + 1) % stratModes.length;
     document.getElementById('val-strat').textContent = stratModes[state.stratIdx];
-    wsClient.sendEvent('rotary', { dial: 'strat', value: stratModes[state.stratIdx] });
+    wsClient.sendEvent('rotary', { dial: 'mix', value: stratModes[state.stratIdx] });
   });
 
   document.getElementById('btn-rotary-hpp').addEventListener('click', () => {
@@ -319,39 +336,14 @@ export function renderButtonSteeringWheel(container, navigate) {
     if (typeof data.rpm === 'number') state.rpm = data.rpm;
     if (typeof data.ers === 'number') state.ersPct = data.ers;
     if (typeof data.position === 'number' && data.position > 0) state.position = data.position;
-    if (typeof data.drs === 'boolean') {
-      state.drs = data.drs;
-      const drsBtn = document.getElementById('btn-drs');
-      if (drsBtn) {
-        drsBtn.classList.toggle('ring-2', data.drs);
-        drsBtn.classList.toggle('ring-white', data.drs);
-        drsBtn.classList.toggle('bg-shift-green/25', Boolean(data.drsAllowed && !data.drs));
-      }
-    }
-    if (typeof data.pitLimiter === 'boolean') {
-      state.pit = data.pitLimiter;
-      const pitBtn = document.getElementById('btn-pit');
-      if (pitBtn) {
-        pitBtn.classList.toggle('ring-2', data.pitLimiter);
-        pitBtn.classList.toggle('ring-white', data.pitLimiter);
-      }
-    }
-    if (typeof data.track === 'string') {
-      const banner = document.getElementById('lcd-status-banner');
-      if (banner) banner.textContent = `${data.track} • ${data.weather || 'DRY'}`;
-    }
-    if (typeof data.mix === 'string') {
-      const el = document.getElementById('val-strat');
-      if (el) el.textContent = data.mix;
-    }
-    if (typeof data.ersMode === 'string') {
-      const el = document.getElementById('val-hpp');
-      if (el) el.textContent = data.ersMode;
+    if (typeof data.track === 'string' && data.track) {
+      document.getElementById('lcd-status-banner').textContent = `${data.track} • ${data.weather || 'DRY'}`;
     }
     updateLcd();
   });
 
   steerCtrl.start();
+  applyHudMode();
   updateLcd();
 
   return () => {
