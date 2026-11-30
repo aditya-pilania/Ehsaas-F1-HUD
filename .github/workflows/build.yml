@@ -121,8 +121,8 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
           name: Ehsaas F1 2020 HUD ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
           draft: false
-          prerelease: false
-          make_latest: true
+          prerelease: ${{ contains(github.ref_name, '-beta') }}
+          make_latest: ${{ !contains(github.ref_name, '-beta') }}
           body: |
             ### Download & Play (No Coding Required)
             1. **Phone (Android):** Download `Ehsaas-F1-Wheel.apk` and install it.
