@@ -35,19 +35,28 @@ class WsClient {
 
       ws.onopen = () => {
         if (this.ws !== ws) return;
-        this.setStatus('connected');
-        const { udpPort, telemetryRate } = getSettings();
-        this.send({ type: 'hello', udpPort: Number(udpPort) || 20777, rate: Number(telemetryRate) || 60 });
+        const { pin } = getSettings();
+        this.send({ type: 'auth', pin: String(pin || '').trim() });
       };
 
       ws.onmessage = (event) => {
         try {
           const msg = JSON.parse(event.data);
-          if (msg.type === 'pong' && msg.id != null) {
+          if (msg.type === 'auth_ok') {
+            this.setStatus('connected');
+            const { udpPort, telemetryRate } = getSettings();
+            this.send({ type: 'hello', udpPort: Number(udpPort) || 20777, rate: Number(telemetryRate) || 60 });
+          } else if (msg.type === 'auth_error') {
+            this.shouldReconnect = false;
+            this.setStatus('auth_error');
+          } else if (msg.type === 'pong' && msg.id != null) {
             const resolver = this.pingResolvers.get(msg.id);
             if (resolver) {
               this.pingResolvers.delete(msg.id);
-              resolver(Math.max(1, Math.round(performance.now() - msg.t0)));
+              resolver({
+                rtt: Math.max(1, Math.round(performance.now() - msg.t0)),
+                authOk: msg.authOk !== false
+              });
             }
           } else if (msg.type === 'telemetry' && msg.data) {
             this.telemetryListeners.forEach((fn) => fn(msg.data));
@@ -141,8 +150,8 @@ class WsClient {
       if (this.ws && this.ws.readyState === WebSocket.OPEN && this.ws.url === url) {
         const id = ++this.pingSeq;
         const t0 = performance.now();
-        this.pingResolvers.set(id, (rtt) => done(null, rtt));
-        this.send({ type: 'ping', id, t0 });
+        this.pingResolvers.set(id, (res) => done(null, res));
+        this.send({ type: 'ping', id, t0, pin: String(getSettings().pin || '').trim() });
         return;
       }
 
@@ -155,11 +164,14 @@ class WsClient {
             try {
               const msg = JSON.parse(ev.data);
               if (msg.type === 'pong' && msg.id === id) {
-                done(null, Math.max(1, Math.round(performance.now() - t0)));
+                done(null, {
+                  rtt: Math.max(1, Math.round(performance.now() - t0)),
+                  authOk: msg.authOk !== false
+                });
               }
             } catch {}
           };
-          tempWs.send(JSON.stringify({ type: 'ping', id, t0 }));
+          tempWs.send(JSON.stringify({ type: 'ping', id, t0, pin: String(getSettings().pin || '').trim() }));
         };
         tempWs.onerror = () => done(new Error('UNREACHABLE'));
       } catch (err) {

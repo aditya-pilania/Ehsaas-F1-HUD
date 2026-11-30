@@ -131,6 +131,15 @@ export function parseF12020Packet(buf, state) {
     const fl = buf.readUInt8(offset + 30);
     const fr = buf.readUInt8(offset + 31);
     state.tyreTemps = [fl, fr, rl, rr];
+
+    // m_surfaceType[4] at offset +54..+57 (1 = rumble strip / kerb)
+    if (buf.length >= offset + 58) {
+      state.kerb =
+        buf.readUInt8(offset + 54) === 1 ||
+        buf.readUInt8(offset + 55) === 1 ||
+        buf.readUInt8(offset + 56) === 1 ||
+        buf.readUInt8(offset + 57) === 1;
+    }
     return true;
   }
 

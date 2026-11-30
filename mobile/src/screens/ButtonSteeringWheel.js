@@ -1,4 +1,4 @@
-import { triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
+import { createTelemetryHaptics, triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
 import { ButtonSteerController } from '../services/buttonSteer.js';
 import { getSettings, saveSettings } from '../services/storage.js';
 import { wsClient } from '../services/wsClient.js';
@@ -318,9 +318,16 @@ export function renderButtonSteeringWheel(container, navigate) {
     wsClient.sendEvent('rotary', { dial: 'hpp', value: hppModes[state.hppIdx] });
   });
 
+  const processTelemetryHaptics = createTelemetryHaptics();
+
   wsClient.connect({ autoReconnect: true });
   const unsubStatus = wsClient.onStatus((status) => {
     const dot = document.getElementById('ws-dot');
+    const banner = document.getElementById('lcd-status-banner');
+    if (status === 'auth_error' && banner) {
+      banner.textContent = 'INVALID PIN • CHECK SETTINGS';
+      banner.className = 'font-label text-label-sm text-shift-red uppercase tracking-wider';
+    }
     if (!dot) return;
     dot.className =
       status === 'connected'
@@ -339,6 +346,13 @@ export function renderButtonSteeringWheel(container, navigate) {
     if (typeof data.track === 'string' && data.track) {
       document.getElementById('lcd-status-banner').textContent = `${data.track} • ${data.weather || 'DRY'}`;
     }
+    processTelemetryHaptics({
+      gear: state.gear,
+      rpm: state.rpm,
+      speed: state.speed,
+      brake: typeof data.brake === 'number' ? data.brake : state.brake,
+      kerb: Boolean(data.kerb)
+    });
     updateLcd();
   });
 

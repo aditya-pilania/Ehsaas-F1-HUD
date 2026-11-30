@@ -1,4 +1,4 @@
-import { triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
+import { createTelemetryHaptics, triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
 import { motionSteer } from '../services/motion.js';
 import { getSettings, saveSettings } from '../services/storage.js';
 import { wsClient } from '../services/wsClient.js';
@@ -678,10 +678,17 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     });
   });
 
+  const processTelemetryHaptics = createTelemetryHaptics();
+
   wsClient.connect({ autoReconnect: true });
 
   const unsubStatus = wsClient.onStatus((status) => {
     const dot = document.getElementById('ws-dot');
+    const banner = document.getElementById('lcd-status-banner');
+    if (status === 'auth_error' && banner) {
+      banner.textContent = 'INVALID PIN • CHECK SETTINGS';
+      banner.className = 'font-label text-label-sm text-shift-red uppercase tracking-wider truncate';
+    }
     if (!dot) return;
     dot.className =
       status === 'connected'
@@ -729,6 +736,13 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       if (el) el.textContent = data.mix;
     }
     if (typeof data.lastLap === 'string') state.lastLap = data.lastLap;
+    processTelemetryHaptics({
+      gear: state.gear,
+      rpm: state.rpm,
+      speed: state.speed,
+      brake: typeof data.brake === 'number' ? data.brake : state.brake,
+      kerb: Boolean(data.kerb)
+    });
     updateLcd();
   });
 

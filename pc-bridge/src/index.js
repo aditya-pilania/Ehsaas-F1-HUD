@@ -6,6 +6,27 @@ import { createVirtualController } from './virtualController.js';
 
 const WS_PORT = Number(process.env.WS_PORT || 8080);
 const UDP_PORT = Number(process.env.UDP_PORT || 20777);
+const PAIRING_PIN = process.env.BRIDGE_PIN || String(Math.floor(1000 + Math.random() * 9000));
+const ALLOWED_EVENTS = new Set([
+  'gear_up',
+  'gear_down',
+  'drs',
+  'pit',
+  'ovt',
+  'k1',
+  'ot',
+  'mfd',
+  'ack',
+  'neutral',
+  'radio',
+  'bbal',
+  'diff',
+  'rotary',
+  'dpad_up',
+  'dpad_down',
+  'dpad_left',
+  'dpad_right'
+]);
 
 function getLocalLanIp() {
   const ifaces = os.networkInterfaces();
@@ -46,6 +67,7 @@ const telemetryState = {
   inPit: false,
   bbal: 56,
   mix: 'STD',
+  kerb: false,
   delta: '+0.000',
   lastLap: '--:--.---'
 };
@@ -53,29 +75,43 @@ const telemetryState = {
 async function main() {
   const vpad = await createVirtualController();
 
-  // 1. WebSocket Server for Mobile App
-  const wss = new WebSocketServer({ host: '0.0.0.0', port: WS_PORT });
+  // 1. WebSocket Server for Mobile App (capped frame size + 4-digit PIN auth)
+  const wss = new WebSocketServer({ host: '0.0.0.0', port: WS_PORT, maxPayload: 1024 });
   const clients = new Set();
 
   wss.on('connection', (ws, req) => {
-    clients.add(ws);
-    console.log(`[WS] Phone connected from ${req.socket.remoteAddress}`);
-
-    // Send initial telemetry snapshot
-    ws.send(JSON.stringify({ type: 'telemetry', data: telemetryState }));
+    let authed = false;
+    console.log(`[WS] Phone connected from ${req.socket.remoteAddress} (awaiting PIN)`);
 
     ws.on('message', (raw) => {
       try {
         const msg = JSON.parse(raw.toString());
         if (msg.type === 'ping') {
-          ws.send(JSON.stringify({ type: 'pong', id: msg.id, t0: msg.t0 }));
-        } else if (msg.type === 'input') {
-          vpad.setAxes({
-            steering: Number(msg.steering) || 0,
-            throttle: Number(msg.throttle) || 0,
-            brake: Number(msg.brake) || 0
-          });
-        } else if (msg.type === 'event') {
+          const authOk = String(msg.pin || '') === PAIRING_PIN;
+          ws.send(JSON.stringify({ type: 'pong', id: msg.id, t0: msg.t0, authOk }));
+          return;
+        }
+        if (msg.type === 'auth') {
+          if (String(msg.pin || '') === PAIRING_PIN) {
+            authed = true;
+            clients.add(ws);
+            ws.send(JSON.stringify({ type: 'auth_ok' }));
+            ws.send(JSON.stringify({ type: 'telemetry', data: telemetryState }));
+            console.log(`[WS] Phone authenticated (${req.socket.remoteAddress})`);
+          } else {
+            ws.send(JSON.stringify({ type: 'auth_error', reason: 'INVALID_PIN' }));
+          }
+          return;
+        }
+
+        if (!authed) return;
+
+        if (msg.type === 'input') {
+          const steering = Math.max(-1, Math.min(1, Number(msg.steering) || 0));
+          const throttle = Math.max(0, Math.min(100, Number(msg.throttle) || 0));
+          const brake = Math.max(0, Math.min(100, Number(msg.brake) || 0));
+          vpad.setAxes({ steering, throttle, brake });
+        } else if (msg.type === 'event' && ALLOWED_EVENTS.has(msg.action)) {
           vpad.triggerEvent(msg.action, msg.value);
         }
       } catch {
@@ -85,7 +121,9 @@ async function main() {
 
     ws.on('close', () => {
       clients.delete(ws);
-      vpad.setAxes({ steering: 0, throttle: 0, brake: 0 });
+      if (authed) {
+        vpad.setAxes({ steering: 0, throttle: 0, brake: 0 });
+      }
       console.log('[WS] Phone disconnected');
     });
   });
@@ -122,6 +160,7 @@ async function main() {
   console.log('====================================================');
   console.log('  EHSAAS F1 2020 PC COMPANION BRIDGE');
   console.log(`  WebSocket Server : ws://${lanIp}:${WS_PORT}`);
+  console.log(`  Pairing PIN      : ${PAIRING_PIN}`);
   console.log(`  F1 2020 UDP Port : ${UDP_PORT}`);
   console.log(`  Virtual Gamepad  : ${vpad.active ? 'ACTIVE (ViGEmBus X360)' : 'STANDBY (Telemetry Only)'}`);
   console.log('====================================================');

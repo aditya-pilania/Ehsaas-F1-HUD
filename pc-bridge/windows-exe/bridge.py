@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+import random
 import socket
 import struct
 import time
@@ -7,6 +9,12 @@ import websockets
 
 WS_PORT = 8080
 UDP_PORT = 20777
+PAIRING_PIN = os.environ.get("BRIDGE_PIN") or str(random.randint(1000, 9999))
+ALLOWED_EVENTS = {
+    "gear_up", "gear_down", "drs", "pit", "ovt", "k1", "ot",
+    "mfd", "ack", "neutral", "radio", "bbal", "diff", "rotary",
+    "dpad_up", "dpad_down", "dpad_left", "dpad_right",
+}
 FUEL_MIX_LABELS = ["LEAN", "STD", "RICH", "MAX"]
 ERS_MODE_LABELS = ["NONE", "MED", "HOTLAP", "OVT"]
 WEATHER_LABELS = ["DRY", "CLOUDY", "OVERCAST", "L.RAIN", "H.RAIN", "STORM"]
@@ -150,6 +158,8 @@ def parse_f1_2020_packet(data, state):
         state["rpm"] = rpm
         state["drs"] = drs
         state["tyreTemps"] = [fl, fr, rl, rr]
+        if len(data) >= off + 58:
+            state["kerb"] = any(data[off + i] == 1 for i in (54, 55, 56, 57))
         return True
 
     if packet_id == 7:
@@ -289,14 +299,14 @@ async def main():
         "inPit": False,
         "bbal": 56,
         "mix": "STD",
+        "kerb": False,
         "delta": "+0.000",
         "lastLap": "--:--.---",
     }
 
     async def ws_handler(websocket):
-        clients.add(websocket)
-        print(f"[WS] Phone connected: {websocket.remote_address}")
-        await websocket.send(json.dumps({"type": "telemetry", "data": telemetry_state}))
+        authed = False
+        print(f"[WS] Phone connected: {websocket.remote_address} (awaiting PIN)")
         try:
             async for raw in websocket:
                 try:
@@ -305,18 +315,32 @@ async def main():
                     continue
                 t = msg.get("type")
                 if t == "ping":
-                    await websocket.send(json.dumps({"type": "pong", "id": msg.get("id"), "t0": msg.get("t0")}))
-                elif t == "input":
-                    vpad.set_axes(
-                        float(msg.get("steering", 0.0)),
-                        float(msg.get("throttle", 0.0)),
-                        float(msg.get("brake", 0.0)),
-                    )
-                elif t == "event":
+                    auth_ok = str(msg.get("pin", "")) == PAIRING_PIN
+                    await websocket.send(json.dumps({"type": "pong", "id": msg.get("id"), "t0": msg.get("t0"), "authOk": auth_ok}))
+                    continue
+                if t == "auth":
+                    if str(msg.get("pin", "")) == PAIRING_PIN:
+                        authed = True
+                        clients.add(websocket)
+                        await websocket.send(json.dumps({"type": "auth_ok"}))
+                        await websocket.send(json.dumps({"type": "telemetry", "data": telemetry_state}))
+                        print(f"[WS] Phone authenticated: {websocket.remote_address}")
+                    else:
+                        await websocket.send(json.dumps({"type": "auth_error", "reason": "INVALID_PIN"}))
+                    continue
+                if not authed:
+                    continue
+                if t == "input":
+                    steering = max(-1.0, min(1.0, float(msg.get("steering", 0.0))))
+                    throttle = max(0.0, min(100.0, float(msg.get("throttle", 0.0))))
+                    brake = max(0.0, min(100.0, float(msg.get("brake", 0.0))))
+                    vpad.set_axes(steering, throttle, brake)
+                elif t == "event" and msg.get("action") in ALLOWED_EVENTS:
                     vpad.trigger_event(msg.get("action"), msg.get("value"))
         finally:
             clients.discard(websocket)
-            vpad.set_axes(0.0, 0.0, 0.0)
+            if authed:
+                vpad.set_axes(0.0, 0.0, 0.0)
             print("[WS] Phone disconnected")
 
     class UdpProtocol(asyncio.DatagramProtocol):
@@ -341,11 +365,12 @@ async def main():
     print("====================================================")
     print("  EHSAAS F1 2020 PC COMPANION BRIDGE")
     print(f"  Enter this IP in phone app : {lan_ip}")
+    print(f"  Pairing PIN                : {PAIRING_PIN}")
     print(f"  WebSocket Port             : {WS_PORT}")
     print(f"  F1 2020 UDP Port           : {UDP_PORT}")
     print("====================================================")
 
-    async with websockets.serve(ws_handler, "0.0.0.0", WS_PORT):
+    async with websockets.serve(ws_handler, "0.0.0.0", WS_PORT, max_size=1024):
         await asyncio.Future()
 
 

@@ -219,10 +219,14 @@ export function renderCockpitMenu(container, navigate) {
   const labelEl = document.getElementById('menu-bridge-label');
   wsClient
     .testLink(1200)
-    .then((rtt) => {
+    .then((res) => {
       if (!dotEl.isConnected) return;
-      dotEl.className = 'inline-block w-2.5 h-2.5 rounded-full bg-shift-green';
-      labelEl.textContent = `BRIDGE READY (${rtt}MS)`;
+      const rtt = typeof res === 'object' ? res.rtt : res;
+      const authOk = typeof res === 'object' ? res.authOk : true;
+      dotEl.className = authOk
+        ? 'inline-block w-2.5 h-2.5 rounded-full bg-shift-green'
+        : 'inline-block w-2.5 h-2.5 rounded-full bg-dark-tertiary';
+      labelEl.textContent = authOk ? `BRIDGE READY (${rtt}MS)` : `PIN NEEDED (${rtt}MS)`;
     })
     .catch(() => {
       if (!dotEl.isConnected) return;

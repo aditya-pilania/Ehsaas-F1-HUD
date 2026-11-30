@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   zeroOffset: 0,
   haptics: true,
   pcIp: '192.168.1.42',
+  pin: '',
   udpPort: 20777,
   wsPort: 8080,
   telemetryRate: 60

@@ -94,12 +94,19 @@ export function renderCalibrationSettings(container, navigate) {
               <span class="font-mono text-mono-sm text-shift-green">2020 FORMAT</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="grid grid-cols-3 gap-gutter-sm">
               <div class="col-span-2 flex flex-col gap-gutter-xs">
                 <label for="pc-ip" class="font-label text-label-sm text-dark-on-surface-variant uppercase">PC / CONSOLE IP ADDRESS</label>
                 <input id="pc-ip" type="text" value="${settings.pcIp}" class="w-full rounded-sm bg-dark-surface-container-lowest border border-dark-outline-variant px-gutter-sm py-gutter-xs font-mono text-mono-sm text-dark-on-surface focus:border-petronas-teal focus:ring-0" />
               </div>
 
+              <div class="col-span-1 flex flex-col gap-gutter-xs">
+                <label for="pc-pin" class="font-label text-label-sm text-dark-on-surface-variant uppercase">BRIDGE PIN</label>
+                <input id="pc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="1234" value="${settings.pin || ''}" class="w-full rounded-sm bg-dark-surface-container-lowest border border-dark-outline-variant px-gutter-sm py-gutter-xs font-mono text-mono-sm text-dark-tertiary focus:border-petronas-teal focus:ring-0" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
               <div class="flex flex-col gap-gutter-xs">
                 <label for="udp-port" class="font-label text-label-sm text-dark-on-surface-variant uppercase">F1 UDP PORT</label>
                 <input id="udp-port" type="number" value="${settings.udpPort}" class="w-full rounded-sm bg-dark-surface-container-lowest border border-dark-outline-variant px-gutter-sm py-gutter-xs font-mono text-mono-sm text-petronas-teal focus:border-petronas-teal focus:ring-0" />
@@ -231,12 +238,14 @@ export function renderCalibrationSettings(container, navigate) {
 
   const persistNetworkInputs = () => {
     const pcIp = document.getElementById('pc-ip').value.trim() || '192.168.1.42';
+    const pin = document.getElementById('pc-pin').value.trim();
     const udpPort = Number(document.getElementById('udp-port').value) || 20777;
     const wsPort = Number(document.getElementById('ws-port').value) || 8080;
-    saveSettings({ pcIp, udpPort, wsPort });
+    saveSettings({ pcIp, pin, udpPort, wsPort });
   };
 
   document.getElementById('pc-ip').addEventListener('change', persistNetworkInputs);
+  document.getElementById('pc-pin').addEventListener('input', persistNetworkInputs);
   document.getElementById('udp-port').addEventListener('change', persistNetworkInputs);
   document.getElementById('ws-port').addEventListener('change', persistNetworkInputs);
 
@@ -246,8 +255,10 @@ export function renderCalibrationSettings(container, navigate) {
     const el = document.getElementById('test-link-label');
     el.textContent = 'PINGING...';
     try {
-      const rtt = await wsClient.testLink(2000);
-      el.textContent = `PING ${rtt}MS • OK`;
+      const res = await wsClient.testLink(2000);
+      const rtt = typeof res === 'object' ? res.rtt : res;
+      const authOk = typeof res === 'object' ? res.authOk : true;
+      el.textContent = authOk ? `PING ${rtt}MS • OK` : `PING ${rtt}MS • BAD PIN`;
     } catch {
       el.textContent = 'OFFLINE • CHECK IP';
     }
