@@ -7,3 +7,7 @@ pyrefly.toml
 *.log
 .DS_Store
 stitch_f1_wheel_controller_simulator .zip
+
+# Android signing keystores (never commit)
+*.jks
+*.keystore
