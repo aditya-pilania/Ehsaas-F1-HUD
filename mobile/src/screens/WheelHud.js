@@ -224,21 +224,21 @@ export function renderWheelHud(container, navigate, team = 'w11') {
             <!-- Center 3-Column Readout: SPEED | GEAR | RPM -->
             <div class="relative z-10 grid grid-cols-12 gap-gutter-sm items-center px-gutter-sm sm:px-gutter-md my-auto">
               <div class="col-span-4 flex flex-col items-center">
-                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">SPEED</span>
-                <span id="lcd-speed" class="text-[36px] sm:text-[44px] md:text-[52px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
+                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">SPEED</span>
+                <span id="lcd-speed" class="font-sf text-[36px] sm:text-[44px] md:text-[50px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
                 <span id="lcd-speed-unit" class="font-sf text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
               </div>
 
               <div class="col-span-4 flex items-center justify-center">
                 <div class="w-24 sm:w-28 h-24 sm:h-28 rounded-lg ${cfg.gearBoxClass} flex flex-col items-center justify-center gap-gutter-xs">
                   <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">GEAR</span>
-                  <span id="lcd-gear" class="font-sf-italic text-display-lg-mobile sm:text-display-lg text-dark-on-surface tabular-nums leading-none">N</span>
+                  <span id="lcd-gear" class="font-sf text-[48px] sm:text-[56px] md:text-[64px] font-semibold text-white tabular-nums leading-none">N</span>
                 </div>
               </div>
 
               <div class="col-span-4 flex flex-col items-center">
-                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">RPM</span>
-                <span id="lcd-rpm" class="font-sf-italic text-headline-lg sm:text-display-lg-mobile text-dark-on-surface tabular-nums leading-tight">0</span>
+                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">RPM</span>
+                <span id="lcd-rpm" class="font-sf text-[34px] sm:text-[42px] md:text-[48px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
               </div>
             </div>
 
@@ -307,17 +307,17 @@ export function renderWheelHud(container, navigate, team = 'w11') {
           <section aria-label="Race Telemetry Strip" class="apple-liquid-glass rounded-lg px-gutter-sm sm:px-gutter-md py-gutter-xs sm:py-gutter-sm grid grid-cols-6 gap-gutter-xs sm:gap-gutter-sm items-center shrink-0">
             <div class="flex flex-col">
               <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Lap</span>
-              <span id="bottom-lap" class="font-sf-italic text-[13px] sm:text-title-md text-dark-on-surface tabular-nums">-- / --</span>
+              <span id="bottom-lap" class="font-sf text-[13px] sm:text-[15px] font-semibold text-dark-on-surface tabular-nums">-- / --</span>
             </div>
 
             <div class="flex flex-col">
               <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Last Lap</span>
-              <span id="lcd-lastlap" class="font-sf-italic text-[13px] sm:text-title-md text-dark-on-surface tabular-nums truncate">--:--.---</span>
+              <span id="lcd-lastlap" class="font-sf text-[13px] sm:text-[15px] font-semibold text-dark-on-surface tabular-nums truncate">--:--.---</span>
             </div>
 
             <div class="flex flex-col">
               <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Delta</span>
-              <span id="lcd-delta" class="font-sf-italic text-[13px] sm:text-title-md text-dark-on-surface-variant tabular-nums">+0.000</span>
+              <span id="lcd-delta" class="font-sf text-[13px] sm:text-[15px] font-semibold text-dark-on-surface-variant tabular-nums">+0.000</span>
             </div>
 
             <div class="flex flex-col gap-gutter-xs">
@@ -519,7 +519,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
     const deltaEl = document.getElementById('lcd-delta');
     deltaEl.textContent = state.delta;
-    deltaEl.className = `font-sf-italic text-[13px] sm:text-title-md tabular-nums ${state.delta.startsWith('-') ? 'text-shift-green' : 'text-dark-on-surface-variant'}`;
+    deltaEl.className = `font-sf text-[13px] sm:text-[15px] font-semibold tabular-nums ${state.delta.startsWith('-') ? 'text-shift-green' : 'text-dark-on-surface-variant'}`;
 
     const ersRounded = Math.round(state.ersPct);
     document.getElementById('lcd-ers-pct').textContent = `${ersRounded}%`;

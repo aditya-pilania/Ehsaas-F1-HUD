@@ -180,21 +180,21 @@ export function renderButtonSteeringWheel(container, navigate) {
           <!-- SPEED | GEAR | RPM -->
           <div class="relative z-10 grid grid-cols-12 gap-gutter-sm items-center my-auto">
             <div class="col-span-4 flex flex-col items-center">
-              <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">SPEED</span>
-              <span id="lcd-speed" class="text-[32px] sm:text-[40px] md:text-[48px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
+              <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">SPEED</span>
+              <span id="lcd-speed" class="font-sf text-[32px] sm:text-[40px] md:text-[46px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
               <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
             </div>
 
             <div class="col-span-4 flex items-center justify-center">
               <div class="w-20 sm:w-24 h-20 sm:h-24 rounded-lg ${cfg.gearBoxClass} flex flex-col items-center justify-center gap-gutter-xs">
                 <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">GEAR</span>
-                <span id="lcd-gear" class="font-sf-italic text-display-lg-mobile sm:text-display-lg text-dark-on-surface tabular-nums leading-none">N</span>
+                <span id="lcd-gear" class="font-sf text-[42px] sm:text-[50px] md:text-[58px] font-semibold text-white tabular-nums leading-none">N</span>
               </div>
             </div>
 
             <div class="col-span-4 flex flex-col items-center">
-              <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">RPM</span>
-              <span id="lcd-rpm" class="font-sf-italic text-headline-lg text-dark-on-surface tabular-nums leading-tight">0</span>
+              <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">RPM</span>
+              <span id="lcd-rpm" class="font-sf text-[30px] sm:text-[38px] md:text-[44px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
             </div>
           </div>
 
