@@ -96,10 +96,18 @@ export function parseF12020Packet(buf, state) {
     const trackId = buf.readInt8(31);
     const pitSpeedLimit = buf.readUInt8(37);
 
+    const newSession = SESSION_TYPE_LABELS[sessionTypeIdx] || '';
+    const newTrack = trackId >= 0 && TRACK_NAMES[trackId] ? TRACK_NAMES[trackId] : '';
+    if ((newTrack && newTrack !== state.track) || (newSession && newSession !== state.sessionType)) {
+      state.lastLap = '--:--.---';
+      state.delta = '+0.000';
+      state.lap = 0;
+      state.position = 0;
+    }
     state.weather = WEATHER_LABELS[weatherIdx] || 'DRY';
     if (totalLaps > 0) state.totalLaps = totalLaps;
-    state.sessionType = SESSION_TYPE_LABELS[sessionTypeIdx] || '';
-    if (trackId >= 0 && TRACK_NAMES[trackId]) state.track = TRACK_NAMES[trackId];
+    state.sessionType = newSession;
+    if (newTrack) state.track = newTrack;
     if (pitSpeedLimit > 0) state.pitLimit = pitSpeedLimit;
 
     if (buf.length >= 149) {
@@ -119,12 +127,15 @@ export function parseF12020Packet(buf, state) {
     const lap = buf.readUInt8(offset + 41);
     const pitStatus = buf.readUInt8(offset + 42);
 
-    if (lastLapSec > 0) state.lastLap = formatLapTime(lastLapSec);
-    if (lastLapSec > 0 && bestLapSec > 0) {
-      state.delta = formatDelta(lastLapSec - bestLapSec);
+    if (lastLapSec > 0) {
+      state.lastLap = formatLapTime(lastLapSec);
+      state.delta = bestLapSec > 0 ? formatDelta(lastLapSec - bestLapSec) : '+0.000';
+    } else {
+      state.lastLap = '--:--.---';
+      state.delta = '+0.000';
     }
-    if (position > 0) state.position = position;
-    if (lap > 0) state.lap = lap;
+    state.position = position > 0 ? position : 0;
+    state.lap = lap > 0 ? lap : 0;
     state.inPit = pitStatus > 0;
     return true;
   }
@@ -172,8 +183,8 @@ export function parseF12020Packet(buf, state) {
     const actualTyre = buf.readUInt8(offset + 29);
     const tyreAgeLaps = buf.readUInt8(offset + 31);
     const fiaFlag = buf.readInt8(offset + 42);
-    const ersStoreEnergy = buf.readFloatLE(offset + 45);
-    const ersDeployIdx = buf.readUInt8(offset + 49);
+    const ersStoreEnergy = buf.readFloatLE(offset + 43);
+    const ersDeployIdx = buf.readUInt8(offset + 47);
 
     state.mix = FUEL_MIX_LABELS[fuelMixIdx] || 'STD';
     if (frontBrakeBias >= 40 && frontBrakeBias <= 80) state.bbal = frontBrakeBias;
@@ -186,9 +197,9 @@ export function parseF12020Packet(buf, state) {
     state.ers = Math.max(0, Math.min(100, Math.round((ersStoreEnergy / 4000000) * 100)));
     state.ersMode = ERS_MODE_LABELS[ersDeployIdx] || 'MED';
 
-    if (buf.length >= offset + 58) {
-      const harvestMguk = buf.readFloatLE(offset + 50);
-      const harvestMguh = buf.readFloatLE(offset + 54);
+    if (buf.length >= offset + 56) {
+      const harvestMguk = buf.readFloatLE(offset + 48);
+      const harvestMguh = buf.readFloatLE(offset + 52);
       state.ersHarvest = Math.max(0, Math.min(100, Math.round(((harvestMguk + harvestMguh) / 4000000) * 100)));
     }
     return true;

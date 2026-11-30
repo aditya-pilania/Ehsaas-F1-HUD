@@ -125,12 +125,19 @@ def parse_f1_2020_packet(data, state):
         session_type_idx = data[30]
         track_id = struct.unpack_from("<b", data, 31)[0]
         pit_limit = data[37]
+        new_session = SESSION_TYPE_LABELS.get(session_type_idx, "")
+        new_track = TRACK_NAMES.get(track_id, "")
+        if (new_track and new_track != state.get("track")) or (new_session and new_session != state.get("sessionType")):
+            state["lastLap"] = "--:--.---"
+            state["delta"] = "+0.000"
+            state["lap"] = 0
+            state["position"] = 0
         state["weather"] = WEATHER_LABELS[weather_idx] if weather_idx < len(WEATHER_LABELS) else "DRY"
         if total_laps > 0:
             state["totalLaps"] = total_laps
-        state["sessionType"] = SESSION_TYPE_LABELS.get(session_type_idx, "")
-        if track_id in TRACK_NAMES:
-            state["track"] = TRACK_NAMES[track_id]
+        state["sessionType"] = new_session
+        if new_track:
+            state["track"] = new_track
         if pit_limit > 0:
             state["pitLimit"] = pit_limit
         if len(data) >= 149:
@@ -149,12 +156,12 @@ def parse_f1_2020_packet(data, state):
         pit_status = data[off + 42]
         if last_lap > 0:
             state["lastLap"] = format_lap_time(last_lap)
-        if last_lap > 0 and best_lap > 0:
-            state["delta"] = format_delta(last_lap - best_lap)
-        if pos > 0:
-            state["position"] = pos
-        if lap > 0:
-            state["lap"] = lap
+            state["delta"] = format_delta(last_lap - best_lap) if best_lap > 0 else "+0.000"
+        else:
+            state["lastLap"] = "--:--.---"
+            state["delta"] = "+0.000"
+        state["position"] = pos if pos > 0 else 0
+        state["lap"] = lap if lap > 0 else 0
         state["inPit"] = pit_status > 0
         return True
 
@@ -190,8 +197,8 @@ def parse_f1_2020_packet(data, state):
         actual_tyre = data[off + 29]
         tyre_age = data[off + 31]
         fia_flag = struct.unpack_from("<b", data, off + 42)[0]
-        ers_energy = struct.unpack_from("<f", data, off + 45)[0]
-        ers_deploy = data[off + 49]
+        ers_energy = struct.unpack_from("<f", data, off + 43)[0]
+        ers_deploy = data[off + 47]
 
         state["mix"] = FUEL_MIX_LABELS[fuel_mix] if fuel_mix < len(FUEL_MIX_LABELS) else "STD"
         if 40 <= front_bbal <= 80:
@@ -205,9 +212,9 @@ def parse_f1_2020_packet(data, state):
         state["fiaFlag"] = FIA_FLAG_LABELS[fia_flag] if 0 <= fia_flag < len(FIA_FLAG_LABELS) else "NONE"
         state["ers"] = max(0, min(100, round((ers_energy / 4000000.0) * 100)))
         state["ersMode"] = ERS_MODE_LABELS[ers_deploy] if ers_deploy < len(ERS_MODE_LABELS) else "MED"
-        if len(data) >= off + 58:
-            mguk = struct.unpack_from("<f", data, off + 50)[0]
-            mguh = struct.unpack_from("<f", data, off + 54)[0]
+        if len(data) >= off + 56:
+            mguk = struct.unpack_from("<f", data, off + 48)[0]
+            mguh = struct.unpack_from("<f", data, off + 52)[0]
             state["ersHarvest"] = max(0, min(100, round(((mguk + mguh) / 4000000.0) * 100)))
         return True
 

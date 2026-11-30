@@ -56,6 +56,44 @@ const SESSION_PILL_CLASSES = {
   STANDBY: 'apple-standby-pill text-dark-on-surface-variant'
 };
 
+const TRACK_COUNTRIES = {
+  MELBOURNE: 'AUSTRALIA',
+  'PAUL RICARD': 'FRANCE',
+  SHANGHAI: 'CHINA',
+  SAKHIR: 'BAHRAIN',
+  'SAKHIR SHORT': 'BAHRAIN',
+  CATALUNYA: 'SPAIN',
+  MONACO: 'MONACO',
+  MONTREAL: 'CANADA',
+  SILVERSTONE: 'UK',
+  'SILVERSTONE SHORT': 'UK',
+  HOCKENHEIM: 'GERMANY',
+  HUNGARORING: 'HUNGARY',
+  SPA: 'BELGIUM',
+  MONZA: 'ITALY',
+  SINGAPORE: 'SINGAPORE',
+  SUZUKA: 'JAPAN',
+  'SUZUKA SHORT': 'JAPAN',
+  'ABU DHABI': 'UAE',
+  AUSTIN: 'USA',
+  'AUSTIN SHORT': 'USA',
+  INTERLAGOS: 'BRAZIL',
+  'RED BULL RING': 'AUSTRIA',
+  SOCHI: 'RUSSIA',
+  MEXICO: 'MEXICO',
+  BAKU: 'AZERBAIJAN',
+  HANOI: 'VIETNAM',
+  ZANDVOORT: 'NETHERLANDS'
+};
+
+function formatTopVenue(track, position) {
+  const posStr = position > 0 ? `P${position}` : 'P--';
+  if (!track) return `TRACK UNKNOWN | ${posStr}`;
+  const upper = track.toUpperCase();
+  const country = TRACK_COUNTRIES[upper] || 'F1';
+  return `${country} | ${upper} | ${posStr}`;
+}
+
 function formatTyreDisplay(compound) {
   if (!compound) return { code: '-', name: '--', badgeClass: 'border-white/30 text-white/60', textClass: 'text-white/60' };
   const upper = compound.toUpperCase();
@@ -149,7 +187,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
           <span class="h-4 w-px bg-dark-outline-variant"></span>
           <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs font-sf text-label-lg text-dark-on-surface">
             <span class="material-symbols-outlined text-label-lg text-dark-on-surface-variant" aria-hidden="true">route</span>
-            <span id="top-circuit-readout">TRACK UNKNOWN</span>
+            <span id="top-circuit-readout">TRACK UNKNOWN | P--</span>
           </span>
         </div>
 
@@ -224,9 +262,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
             <!-- Center 3-Column Readout: SPEED | GEAR | RPM -->
             <div class="relative z-10 grid grid-cols-12 gap-gutter-sm items-center px-gutter-sm sm:px-gutter-md my-auto">
               <div class="col-span-4 flex flex-col items-center">
-                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">SPEED</span>
-                <span id="lcd-speed" class="font-sf text-[36px] sm:text-[44px] md:text-[50px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
-                <span id="lcd-speed-unit" class="font-sf text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
+                <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">SPEED</span>
+                <span id="lcd-speed" class="font-sf-italic text-[36px] sm:text-[44px] md:text-[50px] text-white leading-none tracking-tight tabular-nums">0</span>
+                <span id="lcd-speed-unit" class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
               </div>
 
               <div class="col-span-4 flex items-center justify-center">
@@ -237,8 +275,8 @@ export function renderWheelHud(container, navigate, team = 'w11') {
               </div>
 
               <div class="col-span-4 flex flex-col items-center">
-                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">RPM</span>
-                <span id="lcd-rpm" class="font-sf text-[34px] sm:text-[42px] md:text-[48px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
+                <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">RPM</span>
+                <span id="lcd-rpm" class="font-sf-italic text-[34px] sm:text-[42px] md:text-[48px] text-white leading-none tracking-tight tabular-nums">0</span>
               </div>
             </div>
 
@@ -514,7 +552,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
     const lapStr = state.lap > 0 ? `${state.lap} / ${state.totalLaps > 0 ? state.totalLaps : '--'}` : '-- / --';
     const circuitEl = document.getElementById('top-circuit-readout');
-    if (circuitEl) circuitEl.textContent = state.track ? state.track.toUpperCase() : 'TRACK UNKNOWN';
+    if (circuitEl) circuitEl.textContent = formatTopVenue(state.track, state.position);
     document.getElementById('bottom-lap').textContent = lapStr;
 
     const deltaEl = document.getElementById('lcd-delta');
@@ -758,8 +796,8 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     if (typeof data.pitLimiter === 'boolean') state.pitLimiter = data.pitLimiter;
     if (typeof data.pitLimit === 'number' && data.pitLimit > 0) state.pitLimit = data.pitLimit;
     if (typeof data.bbal === 'number' && data.bbal > 0) state.bbal = data.bbal;
-    if (typeof data.position === 'number' && data.position > 0) state.position = data.position;
-    if (typeof data.lap === 'number' && data.lap > 0) state.lap = data.lap;
+    if (typeof data.position === 'number') state.position = data.position;
+    if (typeof data.lap === 'number') state.lap = data.lap;
     if (typeof data.totalLaps === 'number' && data.totalLaps > 0) state.totalLaps = data.totalLaps;
     if (typeof data.sessionType === 'string') state.sessionType = data.sessionType;
     if (typeof data.track === 'string') state.track = data.track;

@@ -70,10 +70,10 @@ test('parses Car Status Packet ID 7', () => {
   body.writeUInt8(18, off + 29); // MED C3
   body.writeUInt8(5, off + 31); // 5 laps old
   body.writeInt8(3, off + 42); // YELLOW flag
-  body.writeFloatLE(3000000, off + 45); // 75% ERS
-  body.writeUInt8(2, off + 49); // HOTLAP
-  body.writeFloatLE(800000, off + 50); // harvest MGUK
-  body.writeFloatLE(400000, off + 54); // harvest MGUH
+  body.writeFloatLE(3000000, off + 43); // 75% ERS
+  body.writeUInt8(2, off + 47); // HOTLAP
+  body.writeFloatLE(800000, off + 48); // harvest MGUK
+  body.writeFloatLE(400000, off + 52); // harvest MGUH
 
   const state = {};
   const ok = parseF12020Packet(Buffer.concat([header, body]), state);

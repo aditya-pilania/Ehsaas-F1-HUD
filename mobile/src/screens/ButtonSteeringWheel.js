@@ -44,6 +44,44 @@ const SESSION_PILL_CLASSES = {
   STANDBY: 'apple-standby-pill text-dark-on-surface-variant'
 };
 
+const TRACK_COUNTRIES = {
+  MELBOURNE: 'AUSTRALIA',
+  'PAUL RICARD': 'FRANCE',
+  SHANGHAI: 'CHINA',
+  SAKHIR: 'BAHRAIN',
+  'SAKHIR SHORT': 'BAHRAIN',
+  CATALUNYA: 'SPAIN',
+  MONACO: 'MONACO',
+  MONTREAL: 'CANADA',
+  SILVERSTONE: 'UK',
+  'SILVERSTONE SHORT': 'UK',
+  HOCKENHEIM: 'GERMANY',
+  HUNGARORING: 'HUNGARY',
+  SPA: 'BELGIUM',
+  MONZA: 'ITALY',
+  SINGAPORE: 'SINGAPORE',
+  SUZUKA: 'JAPAN',
+  'SUZUKA SHORT': 'JAPAN',
+  'ABU DHABI': 'UAE',
+  AUSTIN: 'USA',
+  'AUSTIN SHORT': 'USA',
+  INTERLAGOS: 'BRAZIL',
+  'RED BULL RING': 'AUSTRIA',
+  SOCHI: 'RUSSIA',
+  MEXICO: 'MEXICO',
+  BAKU: 'AZERBAIJAN',
+  HANOI: 'VIETNAM',
+  ZANDVOORT: 'NETHERLANDS'
+};
+
+function formatTopVenue(track, position) {
+  const posStr = position > 0 ? `P${position}` : 'P--';
+  if (!track) return `TRACK UNKNOWN | ${posStr}`;
+  const upper = track.toUpperCase();
+  const country = TRACK_COUNTRIES[upper] || 'F1';
+  return `${country} | ${upper} | ${posStr}`;
+}
+
 function renderTickMarks() {
   return Array.from({ length: 10 }, () => '<span class="w-3 border-t border-dark-on-surface-variant"></span>').join('');
 }
@@ -105,7 +143,7 @@ export function renderButtonSteeringWheel(container, navigate) {
           <span class="h-4 w-px bg-dark-outline-variant"></span>
           <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs font-sf text-label-lg text-dark-on-surface">
             <span class="material-symbols-outlined text-label-lg text-dark-on-surface-variant" aria-hidden="true">route</span>
-            <span id="top-circuit-readout">TRACK UNKNOWN</span>
+            <span id="top-circuit-readout">TRACK UNKNOWN | P--</span>
           </span>
         </div>
 
@@ -180,9 +218,9 @@ export function renderButtonSteeringWheel(container, navigate) {
           <!-- SPEED | GEAR | RPM -->
           <div class="relative z-10 grid grid-cols-12 gap-gutter-sm items-center my-auto">
             <div class="col-span-4 flex flex-col items-center">
-              <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">SPEED</span>
-              <span id="lcd-speed" class="font-sf text-[32px] sm:text-[40px] md:text-[46px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
-              <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
+              <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">SPEED</span>
+              <span id="lcd-speed" class="font-sf-italic text-[32px] sm:text-[40px] md:text-[46px] text-white leading-none tracking-tight tabular-nums">0</span>
+              <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
             </div>
 
             <div class="col-span-4 flex items-center justify-center">
@@ -193,8 +231,8 @@ export function renderButtonSteeringWheel(container, navigate) {
             </div>
 
             <div class="col-span-4 flex flex-col items-center">
-              <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">RPM</span>
-              <span id="lcd-rpm" class="font-sf text-[30px] sm:text-[38px] md:text-[44px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
+              <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">RPM</span>
+              <span id="lcd-rpm" class="font-sf-italic text-[30px] sm:text-[38px] md:text-[44px] text-white leading-none tracking-tight tabular-nums">0</span>
             </div>
           </div>
 
@@ -360,7 +398,7 @@ export function renderButtonSteeringWheel(container, navigate) {
     document.getElementById('lcd-ers').textContent = `ERS ${Math.round(state.ersPct)}%`;
 
     const circuitEl = document.getElementById('top-circuit-readout');
-    if (circuitEl) circuitEl.textContent = state.track ? state.track.toUpperCase() : 'TRACK UNKNOWN';
+    if (circuitEl) circuitEl.textContent = formatTopVenue(state.track, state.position);
 
     const drsBtn = document.getElementById('btn-drs');
     if (drsBtn) {
@@ -543,8 +581,8 @@ export function renderButtonSteeringWheel(container, navigate) {
     if (typeof data.gear === 'number') state.gear = data.gear;
     if (typeof data.rpm === 'number') state.rpm = data.rpm;
     if (typeof data.ers === 'number') state.ersPct = data.ers;
-    if (typeof data.position === 'number' && data.position > 0) state.position = data.position;
-    if (typeof data.lap === 'number' && data.lap > 0) state.lap = data.lap;
+    if (typeof data.position === 'number') state.position = data.position;
+    if (typeof data.lap === 'number') state.lap = data.lap;
     if (typeof data.totalLaps === 'number' && data.totalLaps > 0) state.totalLaps = data.totalLaps;
     if (typeof data.sessionType === 'string') state.sessionType = data.sessionType;
     if (typeof data.track === 'string') state.track = data.track;
