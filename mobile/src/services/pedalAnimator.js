@@ -30,8 +30,20 @@ export function createPedalAnimator({ getThrottle, getBrake }) {
     const tFluid = document.getElementById('throttle-fluid') || document.getElementById('throttle-fill');
     const bFluid = document.getElementById('brake-fluid') || document.getElementById('brake-fill');
 
-    if (tFluid) tFluid.style.height = `${visual.throttle.toFixed(2)}%`;
-    if (bFluid) bFluid.style.height = `${visual.brake.toFixed(2)}%`;
+    if (tFluid) {
+      if (tFluid.classList.contains('pedal-fill-gpu')) {
+        tFluid.style.transform = `scaleY(${(visual.throttle / 100).toFixed(4)})`;
+      } else {
+        tFluid.style.height = `${visual.throttle.toFixed(2)}%`;
+      }
+    }
+    if (bFluid) {
+      if (bFluid.classList.contains('pedal-fill-gpu')) {
+        bFluid.style.transform = `scaleY(${(visual.brake / 100).toFixed(4)})`;
+      } else {
+        bFluid.style.height = `${visual.brake.toFixed(2)}%`;
+      }
+    }
 
     const tInt = Math.round(visual.throttle);
     const bInt = Math.round(visual.brake);
@@ -39,11 +51,14 @@ export function createPedalAnimator({ getThrottle, getBrake }) {
     const tPct = document.getElementById('throttle-pct');
     const bPct = document.getElementById('brake-pct');
 
-    if (tPct && tPct.textContent !== String(tInt)) {
-      tPct.textContent = String(tInt);
+    const tText = tPct ? `${tInt}${tPct.dataset.suffix || ''}` : '';
+    const bText = bPct ? `${bInt}${bPct.dataset.suffix || ''}` : '';
+
+    if (tPct && tPct.textContent !== tText) {
+      tPct.textContent = tText;
     }
-    if (bPct && bPct.textContent !== String(bInt)) {
-      bPct.textContent = String(bInt);
+    if (bPct && bPct.textContent !== bText) {
+      bPct.textContent = bText;
     }
 
     const barT = document.getElementById('bar-throttle');
@@ -74,8 +89,14 @@ export function createPedalAnimator({ getThrottle, getBrake }) {
       const el = document.getElementById(pedal + '-fluid') || document.getElementById(pedal + '-fill');
       const pctEl = document.getElementById(pedal + '-pct');
       const barEl = document.getElementById('bar-' + pedal);
-      if (el) el.style.height = `${pct}%`;
-      if (pctEl) pctEl.textContent = String(Math.round(pct));
+      if (el) {
+        if (el.classList.contains('pedal-fill-gpu')) {
+          el.style.transform = `scaleY(${(pct / 100).toFixed(4)})`;
+        } else {
+          el.style.height = `${pct}%`;
+        }
+      }
+      if (pctEl) pctEl.textContent = `${Math.round(pct)}${pctEl.dataset.suffix || ''}`;
       if (barEl) barEl.style.height = `${Math.round(pct)}%`;
     },
     destroy() {

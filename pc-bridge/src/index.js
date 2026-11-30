@@ -58,6 +58,7 @@ const telemetryState = {
   position: 0,
   lap: 0,
   totalLaps: 0,
+  sessionType: '',
   track: '',
   weather: 'DRY',
   safetyCar: 'NONE',

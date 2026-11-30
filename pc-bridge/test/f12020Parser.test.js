@@ -15,6 +15,7 @@ test('parses Session Data Packet ID 1', () => {
   const body = Buffer.alloc(125);
   body.writeUInt8(3, 0); // L.RAIN
   body.writeUInt8(26, 3); // 26 total laps
+  body.writeUInt8(10, 6); // RACE (offset 30)
   body.writeInt8(10, 7); // SPA (offset 31)
   body.writeUInt8(80, 13); // 80 km/h pit limit (offset 37)
   body.writeUInt8(2, 124); // VSC (offset 148)
@@ -24,6 +25,7 @@ test('parses Session Data Packet ID 1', () => {
   assert.equal(ok, true);
   assert.equal(state.weather, 'L.RAIN');
   assert.equal(state.totalLaps, 26);
+  assert.equal(state.sessionType, 'RACE');
   assert.equal(state.track, 'SPA');
   assert.equal(state.pitLimit, 80);
   assert.equal(state.safetyCar, 'VSC');

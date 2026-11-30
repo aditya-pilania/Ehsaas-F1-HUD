@@ -90,7 +90,7 @@ export function renderCockpitMenu(container, navigate) {
               <h2 class="font-label text-label-lg text-dark-on-surface uppercase tracking-wider">2. CONTROLLER MODE</h2>
 
               <div class="grid grid-cols-1 gap-gutter-sm">
-                <button id="ctrl-tilt" type="button" class="flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub text-left transition-transform duration-state-change active:scale-95">
+                <button id="ctrl-tilt" type="button" class="flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub text-left transition-all duration-state-change active:scale-95">
                   <div class="flex items-center gap-gutter-sm">
                     <span class="ctrl-icon material-symbols-outlined text-title-md text-petronas-teal" aria-hidden="true">screen_rotation</span>
                     <div class="flex flex-col">
@@ -98,9 +98,10 @@ export function renderCockpitMenu(container, navigate) {
                       <span class="font-label text-label-sm text-dark-on-surface-variant">Gyro steer + 0–100% BRK/GAS bars</span>
                     </div>
                   </div>
+                  <span class="ctrl-select-icon material-symbols-outlined text-title-md text-dark-outline shrink-0" aria-hidden="true">radio_button_unchecked</span>
                 </button>
 
-                <button id="ctrl-buttons" type="button" class="flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub text-left transition-transform duration-state-change active:scale-95">
+                <button id="ctrl-buttons" type="button" class="flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub text-left transition-all duration-state-change active:scale-95">
                   <div class="flex items-center gap-gutter-sm">
                     <span class="ctrl-icon material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">gamepad</span>
                     <div class="flex flex-col">
@@ -108,6 +109,7 @@ export function renderCockpitMenu(container, navigate) {
                       <span class="font-label text-label-sm text-dark-on-surface-variant">◀ / ▶ thumb pads + BRK/GAS bars</span>
                     </div>
                   </div>
+                  <span class="ctrl-select-icon material-symbols-outlined text-title-md text-dark-outline shrink-0" aria-hidden="true">radio_button_unchecked</span>
                 </button>
               </div>
             </div>
@@ -163,12 +165,28 @@ export function renderCockpitMenu(container, navigate) {
     const tiltEl = document.getElementById('ctrl-tilt');
     const btnEl = document.getElementById('ctrl-buttons');
     const isTilt = settings.controlMode === 'tilt';
-    tiltEl.className = isTilt
-      ? 'flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub border-2 border-petronas-teal text-left transition-transform duration-state-change active:scale-95'
-      : 'flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub text-left transition-transform duration-state-change active:scale-95';
-    btnEl.className = !isTilt
-      ? 'flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub border-2 border-petronas-teal text-left transition-transform duration-state-change active:scale-95'
-      : 'flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub text-left transition-transform duration-state-change active:scale-95';
+
+    const updateCtrlCard = (el, selected) => {
+      el.className = selected
+        ? 'flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub border-2 border-petronas-teal bg-petronas-teal/15 shadow-[0_0_20px_rgba(0,210,190,0.2)] text-left transition-all duration-state-change active:scale-95'
+        : 'flex items-center justify-between gap-gutter-sm p-gutter-sm sm:p-gutter-md rounded-md liquid-glass-sub opacity-75 text-left transition-all duration-state-change active:scale-95';
+      const icon = el.querySelector('.ctrl-icon');
+      const check = el.querySelector('.ctrl-select-icon');
+      if (icon) {
+        icon.className = selected
+          ? 'ctrl-icon material-symbols-outlined text-title-md text-petronas-teal'
+          : 'ctrl-icon material-symbols-outlined text-title-md text-dark-on-surface-variant';
+      }
+      if (check) {
+        check.textContent = selected ? 'check_circle' : 'radio_button_unchecked';
+        check.className = selected
+          ? 'ctrl-select-icon material-symbols-outlined text-title-md text-petronas-teal shrink-0'
+          : 'ctrl-select-icon material-symbols-outlined text-title-md text-dark-outline shrink-0';
+      }
+    };
+
+    updateCtrlCard(tiltEl, isTilt);
+    updateCtrlCard(btnEl, !isTilt);
   }
 
   ['w11', 'sf1000', 'mcl35'].forEach((team) => {

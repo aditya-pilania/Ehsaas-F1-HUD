@@ -19,6 +19,20 @@ FUEL_MIX_LABELS = ["LEAN", "STD", "RICH", "MAX"]
 ERS_MODE_LABELS = ["NONE", "MED", "HOTLAP", "OVT"]
 WEATHER_LABELS = ["DRY", "CLOUDY", "OVERCAST", "L.RAIN", "H.RAIN", "STORM"]
 FIA_FLAG_LABELS = ["NONE", "GREEN", "BLUE", "YELLOW", "RED"]
+SESSION_TYPE_LABELS = {
+    1: "PRACTICE",
+    2: "PRACTICE",
+    3: "PRACTICE",
+    4: "PRACTICE",
+    5: "QUALIFYING",
+    6: "QUALIFYING",
+    7: "QUALIFYING",
+    8: "QUALIFYING",
+    9: "QUALIFYING",
+    10: "RACE",
+    11: "RACE",
+    12: "PRACTICE",
+}
 
 TRACK_NAMES = {
     0: "MELBOURNE",
@@ -108,11 +122,13 @@ def parse_f1_2020_packet(data, state):
             return False
         weather_idx = data[24]
         total_laps = data[27]
+        session_type_idx = data[30]
         track_id = struct.unpack_from("<b", data, 31)[0]
         pit_limit = data[37]
         state["weather"] = WEATHER_LABELS[weather_idx] if weather_idx < len(WEATHER_LABELS) else "DRY"
         if total_laps > 0:
             state["totalLaps"] = total_laps
+        state["sessionType"] = SESSION_TYPE_LABELS.get(session_type_idx, "")
         if track_id in TRACK_NAMES:
             state["track"] = TRACK_NAMES[track_id]
         if pit_limit > 0:

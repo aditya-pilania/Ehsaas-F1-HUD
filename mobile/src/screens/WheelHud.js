@@ -6,80 +6,87 @@ import { wsClient } from '../services/wsClient.js';
 
 const TEAM_CONFIG = {
   w11: {
-    bodyClass: 'cockpit-ambient',
-    gearColor: 'text-petronas-teal',
-    gearBorder: 'border-dark-outline-variant',
-    badgeClass: 'bg-dark-primary-container text-dark-on-primary-container',
-    mfdTabActive: 'bg-dark-primary text-dark-on-primary',
-    mfdTitleColor: 'text-dark-primary',
-    mfdTitlePrefix: 'W11',
-    ersLabel: 'ERS',
-    ersColor: 'text-dark-tertiary',
-    ersBarColor: 'bg-petronas-teal',
-    gasColor: 'text-petronas-teal',
     ovtId: 'ovt',
-    ovtLabel: 'OVT',
-    pitLabel: 'PIT',
-    radLabel: 'RAD',
-    ackLabel: 'ACK',
     bbalLabel: 'BBAL',
     mixLabel: 'STRAT',
-    ersDialLabel: 'ERS MODE'
+    ambientClass: 'apple-ambient-w11',
+    heroGlowClass: 'hero-silk-glow-w11',
+    gearBoxClass: 'apple-gear-box apple-gear-box-w11',
+    waveColorA: '#00D2BE',
+    waveColorB: '#38BDF8',
+    waveStroke: 'rgba(0, 210, 190, 0.52)',
+    teamTag: 'W11',
+    teamTagClass: 'text-petronas-teal'
   },
   sf1000: {
-    bodyClass: 'cockpit-ambient-ferrari theme-ferrari',
-    gearColor: 'text-dark-secondary',
-    gearBorder: 'border-dark-secondary-container',
-    badgeClass: 'bg-dark-secondary-container text-dark-on-secondary-container',
-    mfdTabActive: 'bg-dark-secondary-container text-dark-on-secondary-container',
-    mfdTitleColor: 'text-dark-secondary',
-    mfdTitlePrefix: 'SF1000',
-    ersLabel: 'SOC',
-    ersColor: 'text-dark-tertiary',
-    ersBarColor: 'bg-dark-secondary',
-    gasColor: 'text-dark-secondary',
     ovtId: 'k1',
-    ovtLabel: 'K1',
-    pitLabel: 'PIT',
-    radLabel: 'RAD',
-    ackLabel: 'ACK',
     bbalLabel: 'BMIG',
     mixLabel: 'CHARGE',
-    ersDialLabel: 'SOC / ERS'
+    ambientClass: 'apple-ambient',
+    heroGlowClass: 'hero-silk-glow',
+    gearBoxClass: 'apple-gear-box',
+    waveColorA: '#FF1744',
+    waveColorB: '#FF5252',
+    waveStroke: 'rgba(255, 82, 110, 0.58)',
+    teamTag: 'SF1000',
+    teamTagClass: 'text-shift-red'
   },
   mcl35: {
-    bodyClass: 'cockpit-ambient-mclaren theme-mclaren',
-    gearColor: 'text-dark-tertiary',
-    gearBorder: 'border-dark-tertiary',
-    badgeClass: 'bg-dark-tertiary text-dark-on-tertiary',
-    mfdTabActive: 'bg-dark-tertiary text-dark-on-tertiary',
-    mfdTitleColor: 'text-dark-tertiary',
-    mfdTitlePrefix: 'MCL35',
-    ersLabel: 'ERS',
-    ersColor: 'text-petronas-teal',
-    ersBarColor: 'bg-dark-tertiary',
-    gasColor: 'text-dark-tertiary',
     ovtId: 'ot',
-    ovtLabel: 'OT',
-    pitLabel: 'PLIM',
-    radLabel: 'TALK',
-    ackLabel: 'OK',
     bbalLabel: 'BBAL',
-    mixLabel: 'FUEL MIX',
-    ersDialLabel: 'ERS MODE'
+    mixLabel: 'MIX',
+    ambientClass: 'apple-ambient-mcl35',
+    heroGlowClass: 'hero-silk-glow-mcl35',
+    gearBoxClass: 'apple-gear-box apple-gear-box-mcl35',
+    waveColorA: '#FF8000',
+    waveColorB: '#FFBA20',
+    waveStroke: 'rgba(255, 160, 40, 0.55)',
+    teamTag: 'MCL35',
+    teamTagClass: 'text-dark-tertiary'
   }
 };
 
 const MIX_MODES = ['LEAN', 'STD', 'RICH', 'MAX'];
 const ERS_MODES = ['NONE', 'MED', 'HOTLAP', 'OVT'];
-const TYRE_MODES = ['SOFT', 'MED', 'HARD', 'INTER', 'WET'];
+
+const SESSION_PILL_CLASSES = {
+  RACE: 'apple-race-pill text-dark-on-surface',
+  QUALIFYING: 'apple-quali-pill text-dark-on-surface',
+  PRACTICE: 'apple-practice-pill text-dark-on-surface',
+  STANDBY: 'apple-standby-pill text-dark-on-surface-variant'
+};
+
+function formatTyreDisplay(compound) {
+  if (!compound) return { code: '-', name: '--', badgeClass: 'border-white/30 text-white/60', textClass: 'text-white/60' };
+  const upper = compound.toUpperCase();
+  if (upper.includes('SOFT') || upper.includes('SUPER')) {
+    return { code: 'S', name: 'Soft', badgeClass: 'border-shift-red text-shift-red', textClass: 'text-shift-red' };
+  }
+  if (upper.includes('MED')) {
+    return { code: 'M', name: 'Medium', badgeClass: 'border-dark-tertiary text-dark-tertiary', textClass: 'text-dark-tertiary' };
+  }
+  if (upper.includes('HARD') || upper.includes('DRY')) {
+    return { code: 'H', name: 'Hard', badgeClass: 'border-slate-200 text-slate-100', textClass: 'text-slate-100' };
+  }
+  if (upper.includes('INTER')) {
+    return { code: 'I', name: 'Inter', badgeClass: 'border-shift-green text-shift-green', textClass: 'text-shift-green' };
+  }
+  if (upper.includes('WET')) {
+    return { code: 'W', name: 'Wet', badgeClass: 'border-sky-400 text-sky-300', textClass: 'text-sky-300' };
+  }
+  return { code: upper[0] || '-', name: compound, badgeClass: 'border-white/40 text-white/80', textClass: 'text-white/85' };
+}
+
+function renderTickMarks() {
+  return Array.from({ length: 10 }, () => '<span class="w-4 border-t border-dark-on-surface-variant"></span>').join('');
+}
 
 export function renderWheelHud(container, navigate, team = 'w11') {
   const cfg = TEAM_CONFIG[team] || TEAM_CONFIG.w11;
   const settings = getSettings();
   const speedUnit = settings.speedUnit === 'mph' ? 'mph' : 'kmh';
 
-  document.body.className = `${cfg.bodyClass} text-dark-on-background w-screen h-screen overflow-hidden select-none`;
+  document.body.className = `${cfg.ambientClass} font-sf text-dark-on-background w-screen h-screen overflow-hidden select-none`;
 
   const state = {
     hudMode: settings.hudMode === 'pro' ? 'pro' : 'casual',
@@ -92,6 +99,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     position: 0,
     lap: 0,
     totalLaps: 0,
+    sessionType: '',
     track: '',
     weather: 'DRY',
     safetyCar: 'NONE',
@@ -99,338 +107,344 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     pitLimiter: false,
     pitLimit: 60,
     delta: '+0.000',
-    ersPct: 100,
+    ersPct: 0,
     ersMode: 'MED',
     ersHarvest: 0,
-    fuel: '0.00 LP',
+    fuelNum: null,
     mixLabel: 'STD',
     lastLap: '--:--.---',
-    tyreTemps: [90, 90, 90, 90],
+    tyreTemps: [0, 0, 0, 0],
     tyreCompound: '',
     tyreAge: 0,
     bbal: 56,
     diff: 60,
-    mfdPage: 0,
     ackTimer: 0,
     drsAllowed: false,
+    connected: false,
     mixIdx: 1,
     ersIdx: 1,
-    tyreIdx: 0,
     flags: { drs: false, ovt: false, k1: false, ot: false, pit: false, radio: false }
   };
 
   container.innerHTML = `
-    <main class="w-full h-full flex items-stretch gap-gutter-xs sm:gap-gutter-sm p-gutter-xs">
-      <!-- LEFT SIDE: GEAR DOWN + WIDE VERTICAL BRAKE BAR (0-100%) -->
-      <aside aria-label="Brake Strength Control" class="w-24 sm:w-28 shrink-0 rounded-lg liquid-glass p-gutter-xs flex flex-col items-center justify-between gap-gutter-xs">
-        <button id="btn-gear-down" type="button" aria-label="Gear down" class="w-full py-gutter-md px-gutter-xs rounded-md liquid-glass-sub border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md uppercase active:scale-95 transition-transform duration-state-change flex items-center justify-center">
-          <span>◀ DN</span>
-        </button>
-
-        <span class="font-label text-label-sm text-dark-secondary uppercase tracking-wider">BRK</span>
-
-        <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md pedal-track-bg border border-dark-outline-variant/70 overflow-hidden cursor-ns-resize touch-none">
-          <div class="absolute inset-0 flex flex-col justify-between py-4 pointer-events-none opacity-25 z-0">
-            <span class="w-full border-t border-white/20"></span>
-            <span class="w-full border-t border-white/20"></span>
-            <span class="w-full border-t border-white/20"></span>
-            <span class="w-full border-t border-white/20"></span>
-          </div>
-          <div id="brake-fill" class="pedal-fluid-container brake-fluid z-10 text-shift-red">
-            <div class="fluid-meniscus"></div>
-            <div class="fluid-sheen-sweep"></div>
-          </div>
-          <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-            <span id="brake-pct" class="pedal-clean-italic tabular-nums">0</span>
-          </div>
-        </div>
-      </aside>
-
-      <!-- STEERING WHEEL CHASSIS -->
-      <section class="relative flex-1 min-w-0 rounded-lg liquid-glass carbon-weave p-gutter-xs sm:p-gutter-sm flex flex-col justify-between gap-gutter-xs">
-        <!-- Top Bar: Menu | 15-LED Shift Bar | Casual/Pro + Zero + Link -->
-        <div class="flex items-center justify-between gap-gutter-xs">
-          <button id="btn-exit-menu" type="button" class="px-gutter-sm py-gutter-xs rounded-sm liquid-glass-sub text-dark-on-surface-variant font-label text-label-sm uppercase flex items-center gap-gutter-xs active:scale-95">
-            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
-            <span>MENU</span>
+    <main class="w-full h-full max-w-[1280px] mx-auto flex flex-col gap-gutter-sm p-gutter-sm">
+      <!-- TOP APPLE LIQUID GLASS HEADER BAR -->
+      <header class="w-full apple-liquid-glass rounded-lg px-gutter-md py-gutter-xs flex items-center justify-between gap-gutter-sm shrink-0">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="btn-exit-menu" type="button" title="Back to Cockpit Menu" class="flex items-center gap-1.5 text-dark-on-surface active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[15px] text-white/45" aria-hidden="true">arrow_back_ios_new</span>
+            <span class="brand-italic text-title-md text-dark-on-surface">Ehsaas<sup class="text-[9px] font-normal not-italic text-white/60 ml-0.5">®</sup></span>
           </button>
-
-          <div id="rpm-leds" class="flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full liquid-glass-lcd" aria-label="RPM Shift Lights"></div>
-
-          <div class="flex items-center gap-gutter-xs">
-            <button id="btn-toggle-hud-mode" type="button" title="Switch Casual / Pro HUD" class="px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub font-label text-label-sm uppercase active:scale-95"></button>
-            <button id="btn-hud-zero" type="button" title="Re-center tilt steering" class="px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub text-petronas-teal font-label text-label-sm uppercase active:scale-95">ZERO</button>
-            <div class="flex items-center gap-gutter-xs px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub">
-              <span id="ws-dot" class="inline-block w-2 h-2 rounded-full bg-dark-tertiary"></span>
-              <span id="steer-readout" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">0.00</span>
-            </div>
-          </div>
+          <span class="hidden sm:inline-block h-4 w-px bg-dark-outline-variant"></span>
+          <span class="hidden sm:inline-block font-sf text-body-md text-dark-on-surface-variant">F1 Controller</span>
+          <span class="hidden md:inline-block text-[11px] font-semibold tracking-wider uppercase ${cfg.teamTagClass}">${cfg.teamTag}</span>
         </div>
 
-        <!-- Main Wheel Body: Left Thumb Zone + Central LCD + Right Thumb Zone -->
-        <div class="grid grid-cols-12 gap-gutter-xs sm:gap-gutter-sm items-stretch flex-1 min-h-0">
-          <!-- LEFT UPPER THUMB ZONE (DRS + Pro BBAL) -->
-          <div id="left-thumb-col" class="col-span-2 flex flex-col gap-gutter-xs">
-            <button id="btn-flag-drs" data-flag="drs" type="button" class="flex-1 min-h-[56px] rounded-md bg-dark-surface-container-high text-petronas-teal border-2 border-petronas-teal font-headline text-title-md uppercase tracking-wider flex items-center justify-center active:scale-95 transition-transform duration-state-change">
-              <span>DRS</span>
-            </button>
-
-            <!-- Pro Mode: Ergonomic Split BBAL Card (Left half = -, Right half = +) -->
-            <div id="pro-bbal-card" class="hidden flex-1 rounded-md liquid-glass-sub border border-dark-outline-variant overflow-hidden flex flex-col">
-              <div class="flex items-center justify-between px-gutter-xs pt-gutter-xs">
-                <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">${cfg.bbalLabel}</span>
-                <span id="val-bbal" class="font-mono text-mono-sm text-dark-tertiary tabular-nums">56%</span>
-              </div>
-              <div class="grid grid-cols-2 flex-1 gap-gutter-xs p-gutter-xs">
-                <button id="btn-bbal-minus" type="button" aria-label="Decrease brake bias" class="rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-headline text-title-md active:scale-95">-</button>
-                <button id="btn-bbal-plus" type="button" aria-label="Increase brake bias" class="rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-headline text-title-md active:scale-95">+</button>
-              </div>
-            </div>
+        <!-- Center Session Segmented Pill (Dynamic RACE / QUALIFYING / PRACTICE | Circuit) -->
+        <div class="inline-flex items-center rounded-full apple-glass-pill p-gutter-xs gap-gutter-xs shrink-0">
+          <div id="session-pill" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full ${SESSION_PILL_CLASSES.STANDBY} font-sf text-label-sm uppercase">
+            <span class="material-symbols-outlined text-label-sm" aria-hidden="true">sports_score</span>
+            <span id="session-label">STANDBY</span>
           </div>
-
-          <!-- CENTRAL HIGH-CONTRAST LCD DISPLAY -->
-          <div id="center-lcd-col" class="col-span-8 liquid-glass-lcd rounded-md p-gutter-sm flex flex-col justify-between gap-gutter-xs">
-            <div class="flex items-center justify-between border-b border-dark-outline-variant pb-gutter-xs gap-gutter-xs">
-              <div class="flex items-center gap-gutter-xs shrink-0">
-                <span id="lcd-pos" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-sm ${cfg.badgeClass} font-mono text-mono-sm tabular-nums">P--</span>
-                <span id="lcd-lap" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">L--/--</span>
-              </div>
-              <span id="lcd-status-banner" class="font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate">WAITING FOR F1 2020...</span>
-              <span id="lcd-delta" class="font-mono text-mono-sm text-shift-green tabular-nums shrink-0">+0.000</span>
-            </div>
-
-            <!-- Hero Telemetry Row -->
-            <div class="grid grid-cols-12 gap-gutter-xs items-center flex-1">
-              <div class="col-span-1 flex flex-col items-center gap-gutter-xs h-20 justify-end">
-                <div class="w-2.5 h-16 rounded-sm bg-dark-surface-container border border-dark-outline-variant flex flex-col justify-end overflow-hidden">
-                  <div id="bar-brake" class="w-full bg-shift-red" style="height: 0%"></div>
-                </div>
-                <span class="font-label text-label-sm text-dark-on-surface-variant">B</span>
-              </div>
-
-              <div class="col-span-3 flex flex-col items-start">
-                <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">SPEED</span>
-                <span id="lcd-speed" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0</span>
-                <span id="lcd-speed-unit" class="font-label text-label-sm text-dark-on-surface-variant">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
-              </div>
-
-              <div class="col-span-4 flex flex-col items-center justify-center rounded bg-dark-surface-container border ${cfg.gearBorder} py-gutter-xs">
-                <span id="lcd-gear" class="font-display text-display-lg ${cfg.gearColor} tabular-nums leading-none">N</span>
-              </div>
-
-              <div class="col-span-3 flex flex-col items-end">
-                <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">RPM</span>
-                <span id="lcd-rpm" class="font-mono text-mono-md sm:text-mono-lg text-dark-on-surface tabular-nums">0</span>
-                <span id="lcd-ers-pct" class="font-label text-label-sm ${cfg.ersColor} tabular-nums">${cfg.ersLabel} 100%</span>
-              </div>
-
-              <div class="col-span-1 flex flex-col items-center gap-gutter-xs h-20 justify-end">
-                <div class="w-2.5 h-16 rounded-sm bg-dark-surface-container border border-dark-outline-variant flex flex-col justify-end overflow-hidden">
-                  <div id="bar-throttle" class="w-full bg-shift-green" style="height: 0%"></div>
-                </div>
-                <span class="font-label text-label-sm text-dark-on-surface-variant">T</span>
-              </div>
-            </div>
-
-            <!-- Live ERS Charge Bar -->
-            <div class="w-full h-1.5 rounded-full bg-dark-surface-container overflow-hidden">
-              <div id="ers-bar-fill" class="h-full ${cfg.ersBarColor} transition-all duration-state-change" style="width: 100%"></div>
-            </div>
-
-            <!-- LCD Bottom MFD Panel (RACE | TYRE | ERS | PIT) -->
-            <div class="border-t border-dark-outline-variant pt-gutter-xs flex flex-col gap-gutter-xs">
-              <div class="flex items-center justify-between gap-gutter-xs">
-                <span id="mfd-page-title" class="font-label text-label-sm ${cfg.mfdTitleColor} uppercase">${cfg.mfdTitlePrefix} • RACE</span>
-                <div class="flex items-center gap-gutter-xs">
-                  <button id="tab-mfd-0" type="button" class="px-gutter-xs py-gutter-xs rounded-sm ${cfg.mfdTabActive} font-label text-label-sm">RACE</button>
-                  <button id="tab-mfd-1" type="button" class="px-gutter-xs py-gutter-xs rounded-sm bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">TYRE</button>
-                  <button id="tab-mfd-2" type="button" class="px-gutter-xs py-gutter-xs rounded-sm bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">ERS</button>
-                  <button id="tab-mfd-3" type="button" class="px-gutter-xs py-gutter-xs rounded-sm bg-dark-surface-container text-dark-secondary font-label text-label-sm">PIT</button>
-                </div>
-              </div>
-
-              <!-- MFD 0: RACE -->
-              <div id="mfd-page-0" class="grid grid-cols-3 gap-gutter-xs">
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">FUEL</span>
-                  <span id="lcd-fuel" class="font-mono text-mono-sm text-shift-green tabular-nums">0.00 LP</span>
-                </div>
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">MIX</span>
-                  <span id="lcd-mix" class="font-mono text-mono-sm text-dark-tertiary tabular-nums">STD</span>
-                </div>
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">LAST LAP</span>
-                  <span id="lcd-lastlap" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">--:--.---</span>
-                </div>
-              </div>
-
-              <!-- MFD 1: TYRE -->
-              <div id="mfd-page-1" class="hidden grid grid-cols-4 gap-gutter-xs">
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col items-center">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">FL</span>
-                  <span id="tyre-fl" class="font-mono text-mono-sm text-shift-green tabular-nums">90°C</span>
-                </div>
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col items-center">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">FR</span>
-                  <span id="tyre-fr" class="font-mono text-mono-sm text-shift-green tabular-nums">90°C</span>
-                </div>
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col items-center">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">RL</span>
-                  <span id="tyre-rl" class="font-mono text-mono-sm text-shift-green tabular-nums">90°C</span>
-                </div>
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col items-center">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">RR</span>
-                  <span id="tyre-rr" class="font-mono text-mono-sm text-shift-green tabular-nums">90°C</span>
-                </div>
-              </div>
-
-              <!-- MFD 2: ERS -->
-              <div id="mfd-page-2" class="hidden grid grid-cols-3 gap-gutter-xs">
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">ERS %</span>
-                  <span id="lcd-ers-deploy" class="font-mono text-mono-sm text-petronas-teal tabular-nums">100%</span>
-                </div>
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">HARVEST</span>
-                  <span id="lcd-ers-harvest" class="font-mono text-mono-sm text-shift-green tabular-nums">0%</span>
-                </div>
-                <div class="bg-dark-surface-container rounded-sm p-gutter-xs flex flex-col">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant">DRS</span>
-                  <span id="lcd-drs-state" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">OFF</span>
-                </div>
-              </div>
-
-              <!-- MFD 3: PIT / COMMS (Low-Frequency Race Management) -->
-              <div id="mfd-page-3" class="hidden grid grid-cols-4 gap-gutter-xs">
-                <button id="btn-flag-pit" data-flag="pit" type="button" class="py-gutter-xs px-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-secondary border border-dark-secondary-container font-label text-label-sm uppercase active:scale-95">${cfg.pitLabel}</button>
-                <button id="btn-pit-tyre" type="button" class="py-gutter-xs px-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-mono-sm uppercase active:scale-95">TYRE: SOFT</button>
-                <button id="btn-flag-radio" data-flag="radio" type="button" class="py-gutter-xs px-gutter-xs rounded-sm bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-label text-label-sm uppercase active:scale-95">${cfg.radLabel}</button>
-                <button id="btn-ack" type="button" class="py-gutter-xs px-gutter-xs rounded-sm bg-dark-surface-container-high text-petronas-teal border border-petronas-teal font-label text-label-sm uppercase active:scale-95">${cfg.ackLabel}</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- RIGHT UPPER THUMB ZONE (OVT/K1/OT + Pro DIFF) -->
-          <div id="right-thumb-col" class="col-span-2 flex flex-col gap-gutter-xs">
-            <button id="btn-flag-${cfg.ovtId}" data-flag="${cfg.ovtId}" type="button" class="flex-1 min-h-[56px] rounded-md bg-dark-surface-container-high text-dark-tertiary border-2 border-dark-tertiary font-headline text-title-md uppercase tracking-wider flex items-center justify-center active:scale-95 transition-transform duration-state-change">
-              <span>${cfg.ovtLabel}</span>
-            </button>
-
-            <!-- Pro Mode: Ergonomic Split DIFF Card (Left half = -, Right half = +) -->
-            <div id="pro-diff-card" class="hidden flex-1 rounded-md liquid-glass-sub border border-dark-outline-variant overflow-hidden flex flex-col">
-              <div class="flex items-center justify-between px-gutter-xs pt-gutter-xs">
-                <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">DIFF</span>
-                <span id="val-diff" class="font-mono text-mono-sm text-petronas-teal tabular-nums">60%</span>
-              </div>
-              <div class="grid grid-cols-2 flex-1 gap-gutter-xs p-gutter-xs">
-                <button id="btn-diff-minus" type="button" aria-label="Decrease differential" class="rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-headline text-title-md active:scale-95">-</button>
-                <button id="btn-diff-plus" type="button" aria-label="Increase differential" class="rounded bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-headline text-title-md active:scale-95">+</button>
-              </div>
-            </div>
-          </div>
+          <span class="h-4 w-px bg-dark-outline-variant"></span>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs font-sf text-label-lg text-dark-on-surface">
+            <span class="material-symbols-outlined text-label-lg text-dark-on-surface-variant" aria-hidden="true">route</span>
+            <span id="top-circuit-readout">TRACK UNKNOWN</span>
+          </span>
         </div>
 
-        <!-- Pro Mode Only: Unified Fuel Mix & ERS Mode Strip -->
-        <div id="pro-bottom-strip" class="hidden grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-dark-outline-variant">
-          <button id="btn-pro-mix" type="button" class="flex items-center justify-between px-gutter-md py-gutter-xs rounded liquid-glass-sub active:scale-95">
-            <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">${cfg.mixLabel}</span>
-            <span id="val-pro-mix" class="font-mono text-mono-md text-dark-tertiary tabular-nums">STD</span>
-          </button>
-          <button id="btn-pro-ers" type="button" class="flex items-center justify-between px-gutter-md py-gutter-xs rounded liquid-glass-sub active:scale-95">
-            <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">${cfg.ersDialLabel}</span>
-            <span id="val-pro-ers" class="font-mono text-mono-md text-petronas-teal tabular-nums">MED</span>
+        <!-- Right Status + Compact Controls + Settings -->
+        <div class="flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
+          <button id="btn-toggle-hud-mode" type="button" title="Toggle Casual / Pro Controls" class="hidden md:inline-flex items-center px-2 h-7 rounded-full apple-glass-pill font-sf text-[11px] uppercase text-dark-on-surface-variant active:scale-95"></button>
+          <button id="btn-hud-zero" type="button" title="Re-center tilt steering" class="px-2.5 h-7 rounded-full apple-glass-pill font-sf text-[11px] uppercase text-petronas-teal active:scale-95">ZERO</button>
+
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-xs sm:px-gutter-sm py-gutter-xs font-sf text-body-md text-dark-on-surface">
+            <span id="ws-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-dark-tertiary"></span>
+            <span id="ws-label" class="hidden sm:inline">Connecting</span>
+            <span id="steer-readout" class="hidden xl:inline text-[11px] text-white/40 tabular-nums ml-1">0.00</span>
+          </span>
+
+          <button id="btn-hud-settings" type="button" aria-label="Calibration and UDP Settings" class="w-9 h-9 rounded-full apple-glass-pill flex items-center justify-center text-dark-on-surface active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
           </button>
         </div>
-      </section>
+      </header>
 
-      <!-- RIGHT SIDE: GEAR UP + WIDE VERTICAL ACCELERATION BAR (0-100%) -->
-      <aside aria-label="Acceleration Control" class="w-24 sm:w-28 shrink-0 rounded-lg liquid-glass p-gutter-xs flex flex-col items-center justify-between gap-gutter-xs">
-        <button id="btn-gear-up" type="button" aria-label="Gear up" class="w-full py-gutter-md px-gutter-xs rounded-md liquid-glass-sub border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md uppercase active:scale-95 transition-transform duration-state-change flex items-center justify-center">
-          <span>UP ▶</span>
-        </button>
+      <!-- MAIN COCKPIT ROW: BRAKE | CENTER TELEMETRY | THROTTLE -->
+      <div class="flex-1 min-h-0 w-full flex items-stretch gap-gutter-sm sm:gap-gutter-md">
+        <!-- LEFT SIDEBAR: BRAKE (0-100) -->
+        <aside aria-label="Brake Control" class="w-24 sm:w-32 md:w-36 shrink-0 apple-liquid-glass rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
+          <button id="btn-gear-down" type="button" aria-label="Gear down" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full apple-glass-pill flex items-center justify-center text-dark-on-surface active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+          </button>
+          <span class="font-sf text-label-lg text-dark-on-surface">Brake</span>
+          <div id="brake-track" role="slider" tabindex="0" aria-label="Brake level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full max-w-[96px] rounded-lg pedal-track-glass overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+            <div id="brake-fill" class="w-full h-full brake-apple-fill pedal-fill-gpu rounded-t-md pointer-events-none" style="transform: scaleY(0);"></div>
+            <div class="absolute inset-0 pedal-edge-sheen pointer-events-none z-10"></div>
+            <div class="absolute inset-0 flex flex-col justify-between py-gutter-md items-center pointer-events-none opacity-40 z-10">
+              ${renderTickMarks()}
+            </div>
+            <div class="absolute inset-x-0 bottom-gutter-sm flex items-center justify-center pointer-events-none z-20">
+              <span id="brake-pct" class="font-sf-italic text-headline-lg text-dark-on-surface tabular-nums">0</span>
+            </div>
+          </div>
+        </aside>
 
-        <span class="font-label text-label-sm ${cfg.gasColor} uppercase tracking-wider">GAS</span>
+        <!-- CENTER TELEMETRY COLUMN -->
+        <div class="flex-1 min-w-0 flex flex-col gap-gutter-sm">
+          <!-- HERO TELEMETRY GLASS CARD -->
+          <section aria-label="Primary Telemetry" class="relative flex-1 min-h-0 apple-liquid-glass ${cfg.heroGlowClass} rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col justify-between gap-gutter-xs sm:gap-gutter-sm overflow-hidden">
+            <!-- Layered Team Silk Waves Behind Gear -->
+            <svg id="crimson-wave-svg" class="absolute inset-x-0 bottom-8 w-full h-40 pointer-events-none transition-opacity duration-300" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="waveRedA" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="${cfg.waveColorA}" stop-opacity="0"></stop>
+                  <stop offset="35%" stop-color="${cfg.waveColorA}" stop-opacity="0.34"></stop>
+                  <stop offset="68%" stop-color="${cfg.waveColorB}" stop-opacity="0.48"></stop>
+                  <stop offset="100%" stop-color="${cfg.waveColorA}" stop-opacity="0"></stop>
+                </linearGradient>
+                <linearGradient id="waveRedB" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="${cfg.waveColorA}" stop-opacity="0"></stop>
+                  <stop offset="45%" stop-color="${cfg.waveColorA}" stop-opacity="0.26"></stop>
+                  <stop offset="80%" stop-color="${cfg.waveColorB}" stop-opacity="0.36"></stop>
+                  <stop offset="100%" stop-color="${cfg.waveColorA}" stop-opacity="0"></stop>
+                </linearGradient>
+              </defs>
+              <path d="M0,95 C140,125 220,40 340,75 C450,108 520,50 600,68 L600,140 L0,140 Z" fill="url(#waveRedA)"></path>
+              <path d="M0,112 C160,72 260,128 390,82 C490,48 545,86 600,78 L600,140 L0,140 Z" fill="url(#waveRedB)"></path>
+              <path d="M0,95 C140,125 220,40 340,75 C450,108 520,50 600,68" fill="none" stroke="${cfg.waveStroke}" stroke-width="1.5"></path>
+            </svg>
 
-        <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md pedal-track-bg border border-dark-outline-variant/70 overflow-hidden cursor-ns-resize touch-none">
-          <div class="absolute inset-0 flex flex-col justify-between py-4 pointer-events-none opacity-25 z-0">
-            <span class="w-full border-t border-white/20"></span>
-            <span class="w-full border-t border-white/20"></span>
-            <span class="w-full border-t border-white/20"></span>
-            <span class="w-full border-t border-white/20"></span>
-          </div>
-          <div id="throttle-fill" class="pedal-fluid-container gas-fluid z-10 text-shift-green">
-            <div class="fluid-meniscus"></div>
-            <div class="fluid-sheen-sweep"></div>
-          </div>
-          <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-            <span id="throttle-pct" class="pedal-clean-italic tabular-nums">0</span>
-          </div>
+            <!-- Wider Semicircular Segmented RPM Arc -->
+            <div class="relative z-10 w-full flex flex-col items-center justify-center shrink-0">
+              <svg id="rpm-arc-svg" class="w-full max-w-[640px] h-14 sm:h-20 md:h-24" viewBox="0 0 640 96" aria-label="RPM Arc"></svg>
+              <span id="lcd-status-banner" class="hidden text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase -mt-2 truncate max-w-full"></span>
+            </div>
+
+            <!-- Center 3-Column Readout: SPEED | GEAR | RPM -->
+            <div class="relative z-10 grid grid-cols-12 gap-gutter-sm items-center px-gutter-sm sm:px-gutter-md my-auto">
+              <div class="col-span-4 flex flex-col items-center">
+                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">SPEED</span>
+                <span id="lcd-speed" class="text-[36px] sm:text-[44px] md:text-[52px] font-semibold text-white leading-none tracking-tight tabular-nums">0</span>
+                <span id="lcd-speed-unit" class="font-sf text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
+              </div>
+
+              <div class="col-span-4 flex items-center justify-center">
+                <div class="w-24 sm:w-28 h-24 sm:h-28 rounded-lg ${cfg.gearBoxClass} flex flex-col items-center justify-center gap-gutter-xs">
+                  <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">GEAR</span>
+                  <span id="lcd-gear" class="font-sf-italic text-display-lg-mobile sm:text-display-lg text-dark-on-surface tabular-nums leading-none">N</span>
+                </div>
+              </div>
+
+              <div class="col-span-4 flex flex-col items-center">
+                <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">RPM</span>
+                <span id="lcd-rpm" class="font-sf-italic text-headline-lg sm:text-display-lg-mobile text-dark-on-surface tabular-nums leading-tight">0</span>
+              </div>
+            </div>
+
+            <!-- 4 Liquid Glass Action Pills: DRS | OVERTAKE | ERS | PIT -->
+            <div class="relative z-10 grid grid-cols-4 gap-gutter-xs sm:gap-gutter-sm pt-gutter-xs shrink-0">
+              <button id="btn-flag-drs" data-flag="drs" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+                <span id="drs-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-white/30 shrink-0"></span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">DRS</span>
+                  <span id="drs-sub" class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant truncate">Off</span>
+                </div>
+              </button>
+
+              <button id="btn-flag-${cfg.ovtId}" data-flag="${cfg.ovtId}" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+                <span id="ovt-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-dark-on-surface shrink-0"></span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">OVERTAKE</span>
+                  <span id="ovt-sub" class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant truncate">Ready</span>
+                </div>
+              </button>
+
+              <button id="btn-pro-ers" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-title-md text-dark-on-surface shrink-0" aria-hidden="true">bolt</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">ERS</span>
+                  <span id="val-pro-ers" class="font-sf text-[11px] sm:text-label-sm text-dark-tertiary truncate">MED</span>
+                </div>
+              </button>
+
+              <button id="btn-flag-pit" data-flag="pit" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+                <span class="material-symbols-outlined text-title-md text-dark-on-surface shrink-0" aria-hidden="true">garage</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">PIT</span>
+                  <span id="pit-sub" class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant truncate">Request</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Optional Pro Mode Controls Strip (Hidden in Casual mode) -->
+            <div id="pro-controls-strip" class="hidden relative z-10 pt-gutter-xs border-t border-white/10 grid grid-cols-6 gap-1.5 shrink-0">
+              <div class="apple-glass-pill rounded-md px-2 py-1 flex items-center justify-between gap-1 col-span-2">
+                <span class="text-[10px] font-semibold text-white/60 uppercase">${cfg.bbalLabel}</span>
+                <div class="flex items-center gap-1">
+                  <button id="btn-bbal-minus" type="button" class="w-5 h-5 rounded bg-white/10 text-white text-xs font-bold active:scale-95">-</button>
+                  <span id="val-bbal" class="text-[11px] font-semibold text-dark-tertiary tabular-nums w-8 text-center">56%</span>
+                  <button id="btn-bbal-plus" type="button" class="w-5 h-5 rounded bg-white/10 text-white text-xs font-bold active:scale-95">+</button>
+                </div>
+              </div>
+              <div class="apple-glass-pill rounded-md px-2 py-1 flex items-center justify-between gap-1 col-span-2">
+                <span class="text-[10px] font-semibold text-white/60 uppercase">DIFF</span>
+                <div class="flex items-center gap-1">
+                  <button id="btn-diff-minus" type="button" class="w-5 h-5 rounded bg-white/10 text-white text-xs font-bold active:scale-95">-</button>
+                  <span id="val-diff" class="text-[11px] font-semibold text-petronas-teal tabular-nums w-8 text-center">60%</span>
+                  <button id="btn-diff-plus" type="button" class="w-5 h-5 rounded bg-white/10 text-white text-xs font-bold active:scale-95">+</button>
+                </div>
+              </div>
+              <button id="btn-pro-mix" type="button" class="apple-glass-pill rounded-md px-2 py-1 flex items-center justify-between active:scale-95">
+                <span class="text-[10px] font-semibold text-white/60 uppercase">${cfg.mixLabel}</span>
+                <span id="val-pro-mix" class="text-[11px] font-semibold text-white tabular-nums">STD</span>
+              </button>
+              <button id="btn-ack" type="button" class="apple-glass-pill rounded-md px-2 py-1 text-[10px] font-semibold text-shift-green uppercase active:scale-95">ACK</button>
+            </div>
+          </section>
+
+          <!-- LOWER TELEMETRY STRIP: LAP | LAST LAP | DELTA | FUEL | TYRE | ERS -->
+          <section aria-label="Race Telemetry Strip" class="apple-liquid-glass rounded-lg px-gutter-sm sm:px-gutter-md py-gutter-xs sm:py-gutter-sm grid grid-cols-6 gap-gutter-xs sm:gap-gutter-sm items-center shrink-0">
+            <div class="flex flex-col">
+              <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Lap</span>
+              <span id="bottom-lap" class="font-sf-italic text-[13px] sm:text-title-md text-dark-on-surface tabular-nums">-- / --</span>
+            </div>
+
+            <div class="flex flex-col">
+              <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Last Lap</span>
+              <span id="lcd-lastlap" class="font-sf-italic text-[13px] sm:text-title-md text-dark-on-surface tabular-nums truncate">--:--.---</span>
+            </div>
+
+            <div class="flex flex-col">
+              <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Delta</span>
+              <span id="lcd-delta" class="font-sf-italic text-[13px] sm:text-title-md text-dark-on-surface-variant tabular-nums">+0.000</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">local_gas_station</span>
+                <span class="font-sf text-[11px] sm:text-label-sm">Fuel</span>
+              </div>
+              <span id="lcd-fuel" class="font-sf text-[12px] sm:text-label-lg text-dark-on-surface tabular-nums leading-none">--</span>
+              <div class="w-full h-1 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div id="fuel-bar-fill" class="h-full rounded-full bg-dark-on-surface-variant transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">tire_repair</span>
+                <span class="font-sf text-[11px] sm:text-label-sm">Tyre</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <span id="tyre-badge" class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-white/30 text-white/60 font-sf text-[10px] font-bold shrink-0">-</span>
+                <span id="tyre-name" class="font-sf text-[12px] sm:text-label-lg text-white/60 truncate">--</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-label-sm text-dark-tertiary" aria-hidden="true">bolt</span>
+                <span class="font-sf text-[11px] sm:text-label-sm">ERS</span>
+              </div>
+              <span id="lcd-ers-pct" class="font-sf text-[12px] sm:text-label-lg text-dark-on-surface tabular-nums leading-none">0%</span>
+              <div class="w-full h-1 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div id="ers-bar-fill" class="h-full rounded-full bg-dark-tertiary transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+          </section>
         </div>
-      </aside>
+
+        <!-- RIGHT SIDEBAR: THROTTLE (0-100) -->
+        <aside aria-label="Throttle Control" class="w-24 sm:w-32 md:w-36 shrink-0 apple-liquid-glass rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
+          <button id="btn-gear-up" type="button" aria-label="Gear up" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full apple-glass-pill flex items-center justify-center text-dark-on-surface active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+          <span class="font-sf text-label-lg text-dark-on-surface">Throttle</span>
+          <div id="throttle-track" role="slider" tabindex="0" aria-label="Throttle level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full max-w-[96px] rounded-lg pedal-track-glass overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+            <div id="throttle-fill" class="w-full h-full throttle-apple-fill pedal-fill-gpu rounded-t-md pointer-events-none" style="transform: scaleY(0);"></div>
+            <div class="absolute inset-0 pedal-edge-sheen pointer-events-none z-10"></div>
+            <div class="absolute inset-0 flex flex-col justify-between py-gutter-md items-center pointer-events-none opacity-40 z-10">
+              ${renderTickMarks()}
+            </div>
+            <div class="absolute inset-x-0 bottom-gutter-sm flex items-center justify-center pointer-events-none z-20">
+              <span id="throttle-pct" class="font-sf-italic text-headline-lg text-dark-on-surface tabular-nums">0</span>
+            </div>
+          </div>
+        </aside>
+      </div>
     </main>
   `;
+
+  // Pre-build 34 semicircular segmented shift-light bars matching Stitch reference
+  const arcSvg = document.getElementById('rpm-arc-svg');
+  const arcSegments = [];
+  const RPM_SEGMENTS = 34;
+  if (arcSvg) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const defs = document.createElementNS(ns, 'defs');
+    defs.innerHTML = `<filter id="rpmGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    arcSvg.appendChild(defs);
+
+    const radius = 440;
+    const centerX = 320;
+    const centerY = 460;
+    for (let i = 0; i < RPM_SEGMENTS; i++) {
+      const t = i / (RPM_SEGMENTS - 1);
+      const angle = -0.64 + t * 1.28;
+      const cx = centerX + Math.sin(angle) * radius;
+      const cy = centerY - Math.cos(angle) * radius;
+      const deg = (angle * 180) / Math.PI;
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', (cx - 6.5).toFixed(1));
+      rect.setAttribute('y', (cy - 3.5).toFixed(1));
+      rect.setAttribute('width', '13');
+      rect.setAttribute('height', '7');
+      rect.setAttribute('rx', '2.5');
+      rect.setAttribute('fill', 'rgba(255,255,255,0.12)');
+      rect.setAttribute('transform', `rotate(${deg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})`);
+      arcSvg.appendChild(rect);
+      arcSegments.push({ el: rect, t });
+    }
+  }
+  let lastArcCount = -1;
+
+  function renderShiftArc() {
+    const activeCount = Math.min(RPM_SEGMENTS, Math.max(0, Math.round(((state.rpm - 7200) / 5600) * RPM_SEGMENTS)));
+    if (activeCount === lastArcCount) return;
+    lastArcCount = activeCount;
+    for (let i = 0; i < arcSegments.length; i++) {
+      const seg = arcSegments[i];
+      if (i < activeCount) {
+        const color = seg.t < 0.36 ? '#E8EAED' : seg.t < 0.68 ? '#E040FB' : '#FF1744';
+        seg.el.setAttribute('fill', color);
+        seg.el.setAttribute('filter', 'url(#rpmGlow)');
+      } else {
+        seg.el.setAttribute('fill', 'rgba(255,255,255,0.12)');
+        seg.el.removeAttribute('filter');
+      }
+    }
+  }
 
   function applyHudMode() {
     const isPro = state.hudMode === 'pro';
     const modeBtn = document.getElementById('btn-toggle-hud-mode');
     if (modeBtn) {
       modeBtn.textContent = isPro ? 'PRO' : 'CASUAL';
-      modeBtn.className = isPro
-        ? 'px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub border border-dark-tertiary text-dark-tertiary font-label text-label-sm uppercase active:scale-95'
-        : 'px-gutter-xs py-gutter-xs rounded-sm liquid-glass-sub border border-petronas-teal text-petronas-teal font-label text-label-sm uppercase active:scale-95';
+      modeBtn.classList.toggle('text-dark-tertiary', isPro);
+      modeBtn.classList.toggle('text-dark-on-surface-variant', !isPro);
     }
-
-    const leftCol = document.getElementById('left-thumb-col');
-    const centerCol = document.getElementById('center-lcd-col');
-    const rightCol = document.getElementById('right-thumb-col');
-    const bbalCard = document.getElementById('pro-bbal-card');
-    const diffCard = document.getElementById('pro-diff-card');
-    const proStrip = document.getElementById('pro-bottom-strip');
-
-    if (isPro) {
-      leftCol.className = 'col-span-3 flex flex-col gap-gutter-xs';
-      centerCol.className = 'col-span-6 liquid-glass-lcd rounded-md p-gutter-sm flex flex-col justify-between gap-gutter-xs';
-      rightCol.className = 'col-span-3 flex flex-col gap-gutter-xs';
-      bbalCard.classList.remove('hidden');
-      diffCard.classList.remove('hidden');
-      proStrip.classList.remove('hidden');
-    } else {
-      leftCol.className = 'col-span-2 flex flex-col gap-gutter-xs';
-      centerCol.className = 'col-span-8 liquid-glass-lcd rounded-md p-gutter-sm flex flex-col justify-between gap-gutter-xs';
-      rightCol.className = 'col-span-2 flex flex-col gap-gutter-xs';
-      bbalCard.classList.add('hidden');
-      diffCard.classList.add('hidden');
-      proStrip.classList.add('hidden');
-    }
+    const proStrip = document.getElementById('pro-controls-strip');
+    if (proStrip) proStrip.classList.toggle('hidden', !isPro);
   }
 
-  // Pre-build 15 shift LEDs once so 60Hz updates only mutate classes when needed
-  const rpmLedsEl = document.getElementById('rpm-leds');
-  const ledNodes = [];
-  if (rpmLedsEl) {
-    for (let i = 0; i < 15; i++) {
-      const span = document.createElement('span');
-      span.className = 'inline-block w-2.5 h-2.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant';
-      rpmLedsEl.appendChild(span);
-      ledNodes.push(span);
-    }
-  }
-  let lastLedCount = -1;
-
-  function renderShiftLeds() {
-    const activeCount = Math.min(15, Math.max(0, Math.round(((state.rpm - 7500) / 5000) * 15)));
-    if (activeCount === lastLedCount) return;
-    lastLedCount = activeCount;
-    for (let i = 0; i < ledNodes.length; i++) {
-      let colorClass = 'bg-dark-surface-container-high';
-      if (i < activeCount) {
-        if (i < 5) colorClass = 'bg-shift-green';
-        else if (i < 10) colorClass = 'bg-shift-red';
-        else colorClass = 'bg-shift-blue';
-      }
-      ledNodes[i].className = `inline-block w-2.5 h-2.5 rounded-full ${colorClass} border border-dark-outline-variant`;
-    }
+  function updateSessionBadge() {
+    const pill = document.getElementById('session-pill');
+    const label = document.getElementById('session-label');
+    if (!pill || !label) return;
+    const key = SESSION_PILL_CLASSES[state.sessionType] ? state.sessionType : 'STANDBY';
+    label.textContent = key;
+    pill.className = `inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full ${SESSION_PILL_CLASSES[key]} font-sf text-label-sm uppercase`;
   }
 
   function updateBanner() {
@@ -440,42 +454,54 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
     if (state.safetyCar === 'SC') {
       banner.textContent = 'SAFETY CAR DEPLOYED';
-      banner.className = 'font-label text-label-sm text-dark-tertiary uppercase tracking-wider truncate';
+      banner.className = 'text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] text-dark-tertiary uppercase -mt-2 truncate max-w-full';
     } else if (state.safetyCar === 'VSC') {
       banner.textContent = 'VIRTUAL SAFETY CAR';
-      banner.className = 'font-label text-label-sm text-dark-tertiary uppercase tracking-wider truncate';
+      banner.className = 'text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] text-dark-tertiary uppercase -mt-2 truncate max-w-full';
     } else if (state.fiaFlag && state.fiaFlag !== 'NONE' && state.fiaFlag !== 'GREEN') {
       banner.textContent = `${state.fiaFlag} FLAG`;
-      banner.className = `font-label text-label-sm ${state.fiaFlag === 'RED' ? 'text-shift-red' : 'text-dark-tertiary'} uppercase tracking-wider truncate`;
+      banner.className = `text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] ${state.fiaFlag === 'RED' ? 'text-shift-red' : 'text-dark-tertiary'} uppercase -mt-2 truncate max-w-full`;
     } else if (state.pitLimiter) {
       banner.textContent = `PIT LIMITER • ${state.pitLimit} KM/H`;
-      banner.className = 'font-label text-label-sm text-dark-secondary uppercase tracking-wider truncate';
-    } else if (state.track) {
-      banner.textContent = `${state.track} • ${state.weather}`;
-      banner.className = 'font-label text-label-sm text-petronas-teal uppercase tracking-wider truncate';
+      banner.className = 'text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] text-shift-red uppercase -mt-2 truncate max-w-full';
+    } else if (!state.connected) {
+      banner.textContent = 'TELEMETRY DISCONNECTED';
+      banner.className = 'text-[10px] sm:text-[11px] font-medium tracking-[0.12em] text-white/35 uppercase -mt-2 truncate max-w-full';
     } else {
-      banner.textContent = 'WAITING FOR F1 2020...';
-      banner.className = 'font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider truncate';
+      banner.textContent = '';
+      banner.className = 'hidden';
     }
   }
 
-  function syncFlagHighlights() {
+  function syncActionButtons() {
     const drsBtn = document.getElementById('btn-flag-drs');
-    if (drsBtn) {
-      drsBtn.classList.toggle('ring-2', state.flags.drs);
-      drsBtn.classList.toggle('ring-white', state.flags.drs);
-      drsBtn.classList.toggle('bg-shift-green/25', state.drsAllowed && !state.flags.drs);
+    const drsDot = document.getElementById('drs-dot');
+    const drsSub = document.getElementById('drs-sub');
+    if (drsBtn && drsDot && drsSub) {
+      const isOpen = state.flags.drs;
+      const isReady = state.drsAllowed && !isOpen;
+      drsBtn.className = `rounded-md ${isOpen ? 'apple-drs-active' : 'apple-glass-pill'} px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change`;
+      drsDot.className = `inline-block w-2.5 h-2.5 rounded-full shrink-0 ${isOpen ? 'bg-shift-green shadow-[0_0_8px_#00E676]' : isReady ? 'bg-shift-green/75' : 'bg-white/30'}`;
+      drsSub.textContent = isOpen ? 'Active' : isReady ? 'Ready' : 'Off';
+      drsSub.className = `font-sf text-[11px] sm:text-label-sm ${isOpen ? 'text-dark-on-surface' : 'text-dark-on-surface-variant'} truncate`;
     }
-    const pitBtn = document.getElementById('btn-flag-pit');
-    if (pitBtn) {
-      pitBtn.classList.toggle('ring-2', state.pitLimiter || state.flags.pit);
-      pitBtn.classList.toggle('ring-white', state.pitLimiter || state.flags.pit);
-    }
+
     const ovtBtn = document.getElementById(`btn-flag-${cfg.ovtId}`);
-    if (ovtBtn) {
+    const ovtDot = document.getElementById('ovt-dot');
+    const ovtSub = document.getElementById('ovt-sub');
+    if (ovtBtn && ovtDot && ovtSub) {
       const ovtOn = state.ersMode === 'OVT' || state.flags[cfg.ovtId];
-      ovtBtn.classList.toggle('ring-2', ovtOn);
-      ovtBtn.classList.toggle('ring-white', ovtOn);
+      ovtBtn.className = `rounded-md apple-glass-pill ${ovtOn ? 'ring-1 ring-dark-tertiary' : ''} px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change`;
+      ovtDot.className = `inline-block w-2.5 h-2.5 rounded-full shrink-0 ${ovtOn ? 'bg-dark-tertiary shadow-[0_0_8px_#FFBA20]' : 'bg-dark-on-surface'}`;
+      ovtSub.textContent = ovtOn ? 'Active' : 'Ready';
+    }
+
+    const pitBtn = document.getElementById('btn-flag-pit');
+    const pitSub = document.getElementById('pit-sub');
+    if (pitBtn && pitSub) {
+      const pitOn = state.pitLimiter || state.flags.pit;
+      pitBtn.className = `rounded-md apple-glass-pill ${pitOn ? 'ring-1 ring-shift-red' : ''} px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change`;
+      pitSub.textContent = state.pitLimiter ? 'Limiter' : state.flags.pit ? 'Active' : 'Request';
     }
   }
 
@@ -485,56 +511,55 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     document.getElementById('lcd-gear').textContent = gearText;
     document.getElementById('lcd-speed').textContent = String(displaySpeed);
     document.getElementById('lcd-rpm').textContent = Math.round(state.rpm).toLocaleString('en-US');
-    document.getElementById('lcd-pos').textContent = state.position > 0 ? `P${state.position}` : 'P--';
-    document.getElementById('lcd-lap').textContent =
-      state.lap > 0 ? `L${state.lap}/${state.totalLaps > 0 ? state.totalLaps : '--'}` : 'L--/--';
+
+    const lapStr = state.lap > 0 ? `${state.lap} / ${state.totalLaps > 0 ? state.totalLaps : '--'}` : '-- / --';
+    const circuitEl = document.getElementById('top-circuit-readout');
+    if (circuitEl) circuitEl.textContent = state.track ? state.track.toUpperCase() : 'TRACK UNKNOWN';
+    document.getElementById('bottom-lap').textContent = lapStr;
 
     const deltaEl = document.getElementById('lcd-delta');
     deltaEl.textContent = state.delta;
-    deltaEl.className = `font-mono text-mono-sm ${state.delta.startsWith('-') ? 'text-shift-green' : 'text-dark-on-surface-variant'} tabular-nums shrink-0`;
+    deltaEl.className = `font-sf-italic text-[13px] sm:text-title-md tabular-nums ${state.delta.startsWith('-') ? 'text-shift-green' : 'text-dark-on-surface-variant'}`;
 
     const ersRounded = Math.round(state.ersPct);
-    document.getElementById('lcd-ers-pct').textContent = `${cfg.ersLabel} ${ersRounded}%`;
+    document.getElementById('lcd-ers-pct').textContent = `${ersRounded}%`;
     document.getElementById('ers-bar-fill').style.width = `${ersRounded}%`;
-    document.getElementById('lcd-ers-deploy').textContent = `${ersRounded}%`;
-    document.getElementById('lcd-ers-harvest').textContent = `${Math.round(state.ersHarvest)}%`;
-    document.getElementById('lcd-fuel').textContent = state.fuel;
-    document.getElementById('lcd-mix').textContent = state.mixLabel;
-    document.getElementById('lcd-lastlap').textContent = state.lastLap;
-    document.getElementById('lcd-drs-state').textContent = state.flags.drs ? 'OPEN' : state.drsAllowed ? 'READY' : 'OFF';
-    document.getElementById('val-bbal').textContent = `${Math.round(state.bbal)}%`;
 
-    const [fl, fr, rl, rr] = state.tyreTemps;
-    document.getElementById('tyre-fl').textContent = `${Math.round(fl)}°C`;
-    document.getElementById('tyre-fr').textContent = `${Math.round(fr)}°C`;
-    document.getElementById('tyre-rl').textContent = `${Math.round(rl)}°C`;
-    document.getElementById('tyre-rr').textContent = `${Math.round(rr)}°C`;
+    const fuelEl = document.getElementById('lcd-fuel');
+    const fuelBarEl = document.getElementById('fuel-bar-fill');
+    if (state.fuelNum !== null) {
+      fuelEl.textContent = `${state.fuelNum >= 0 ? '+' : ''}${state.fuelNum.toFixed(1)} LP`;
+      fuelBarEl.style.width = `${Math.max(0, Math.min(100, (state.fuelNum / 5) * 100))}%`;
+    } else {
+      fuelEl.textContent = '--';
+      fuelBarEl.style.width = '0%';
+    }
+
+    const tyreInfo = formatTyreDisplay(state.tyreCompound);
+    const tyreBadge = document.getElementById('tyre-badge');
+    const tyreName = document.getElementById('tyre-name');
+    if (tyreBadge && tyreName) {
+      tyreBadge.textContent = tyreInfo.code;
+      tyreBadge.className = `inline-flex items-center justify-center w-5 h-5 rounded-full border font-sf text-[10px] font-bold shrink-0 ${tyreInfo.badgeClass}`;
+      tyreName.textContent = state.tyreAge > 0 ? `${tyreInfo.name} (${state.tyreAge}L)` : tyreInfo.name;
+      tyreName.className = `font-sf text-[12px] sm:text-label-lg truncate ${tyreInfo.textClass}`;
+    }
+
+    document.getElementById('lcd-lastlap').textContent = state.lastLap;
+    document.getElementById('val-bbal').textContent = `${Math.round(state.bbal)}%`;
+    document.getElementById('val-diff').textContent = `${Math.round(state.diff)}%`;
 
     document.getElementById('throttle-track').setAttribute('aria-valuenow', String(state.throttle));
     document.getElementById('brake-track').setAttribute('aria-valuenow', String(state.brake));
     pedalAnimator.kick();
 
-    updateBanner();
-    syncFlagHighlights();
-    renderShiftLeds();
-  }
+    const wave = document.getElementById('crimson-wave-svg');
+    if (wave) wave.style.opacity = (0.55 + Math.min(0.45, (state.rpm / 13000) * 0.45)).toFixed(2);
 
-  function setMfdPage(idx) {
-    state.mfdPage = idx;
-    const titles = [`${cfg.mfdTitlePrefix} • RACE`, `${cfg.mfdTitlePrefix} • TYRE`, `${cfg.mfdTitlePrefix} • ERS`, `${cfg.mfdTitlePrefix} • PIT / COMMS`];
-    document.getElementById('mfd-page-title').textContent = titles[idx];
-    for (let i = 0; i < 4; i++) {
-      const page = document.getElementById(`mfd-page-${i}`);
-      const tab = document.getElementById(`tab-mfd-${i}`);
-      if (i === idx) {
-        page.classList.remove('hidden');
-        tab.className = `px-gutter-xs py-gutter-xs rounded-sm ${cfg.mfdTabActive} font-label text-label-sm`;
-      } else {
-        page.classList.add('hidden');
-        tab.className = `px-gutter-xs py-gutter-xs rounded-sm bg-dark-surface-container ${i === 3 ? 'text-dark-secondary' : 'text-dark-on-surface-variant'} font-label text-label-sm`;
-      }
-    }
-    wsClient.sendEvent('mfd', idx);
+    updateSessionBadge();
+    updateBanner();
+    syncActionButtons();
+    renderShiftArc();
   }
 
   function initVerticalPedal(trackId, pedal) {
@@ -584,6 +609,11 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     navigate('menu');
   });
 
+  onFastTap('btn-hud-settings', () => {
+    triggerHaptic('light');
+    navigate('calibration');
+  });
+
   onFastTap('btn-toggle-hud-mode', () => {
     triggerHaptic('light');
     state.hudMode = state.hudMode === 'pro' ? 'casual' : 'pro';
@@ -613,21 +643,6 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     wsClient.sendEvent('gear_up', true);
   });
 
-  [0, 1, 2, 3].forEach((i) => {
-    onFastTap(`tab-mfd-${i}`, () => {
-      triggerHaptic('light');
-      setMfdPage(i);
-    });
-  });
-
-  onFastTap('btn-pit-tyre', () => {
-    triggerSelectionHaptic();
-    state.tyreIdx = (state.tyreIdx + 1) % TYRE_MODES.length;
-    const val = TYRE_MODES[state.tyreIdx];
-    document.getElementById('btn-pit-tyre').textContent = `TYRE: ${val}`;
-    wsClient.sendEvent('rotary', { dial: 'tyre', value: val });
-  });
-
   onFastTap('btn-pro-mix', () => {
     triggerSelectionHaptic();
     state.mixIdx = (state.mixIdx + 1) % MIX_MODES.length;
@@ -649,10 +664,13 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     wsClient.sendEvent('ack', true);
     state.ackTimer = Date.now() + 1800;
     const banner = document.getElementById('lcd-status-banner');
-    banner.textContent = 'BOX THIS LAP • CONFIRMED';
-    setTimeout(() => {
-      if (banner.isConnected) updateBanner();
-    }, 1850);
+    if (banner) {
+      banner.textContent = 'BOX THIS LAP • CONFIRMED';
+      banner.className = 'text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] text-shift-green uppercase -mt-2 truncate max-w-full';
+      setTimeout(() => {
+        if (banner.isConnected) updateBanner();
+      }, 1850);
+    }
   });
 
   onFastTap('btn-bbal-minus', () => {
@@ -689,8 +707,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       state.flags[flag] = !state.flags[flag];
       triggerHaptic('medium');
       wsClient.sendEvent(flag, state.flags[flag]);
-      btn.classList.toggle('ring-2', state.flags[flag]);
-      btn.classList.toggle('ring-white', state.flags[flag]);
+      syncActionButtons();
     });
   });
 
@@ -700,19 +717,25 @@ export function renderWheelHud(container, navigate, team = 'w11') {
   wsClient.connect({ autoReconnect: true });
 
   const unsubStatus = wsClient.onStatus((status) => {
+    state.connected = status === 'connected';
     const dot = document.getElementById('ws-dot');
-    const banner = document.getElementById('lcd-status-banner');
-    if (status === 'auth_error' && banner) {
-      banner.textContent = 'INVALID PIN • CHECK SETTINGS';
-      banner.className = 'font-label text-label-sm text-shift-red uppercase tracking-wider truncate';
+    const label = document.getElementById('ws-label');
+    if (dot && label) {
+      if (status === 'connected') {
+        dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-shift-green';
+        label.textContent = 'Connected';
+      } else if (status === 'connecting') {
+        dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-dark-tertiary';
+        label.textContent = 'Connecting';
+      } else if (status === 'auth_error') {
+        dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-shift-red';
+        label.textContent = 'Invalid PIN';
+      } else {
+        dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-shift-red';
+        label.textContent = 'Disconnected';
+      }
     }
-    if (!dot) return;
-    dot.className =
-      status === 'connected'
-        ? 'inline-block w-2 h-2 rounded-full bg-shift-green'
-        : status === 'connecting'
-        ? 'inline-block w-2 h-2 rounded-full bg-dark-tertiary'
-        : 'inline-block w-2 h-2 rounded-full bg-shift-red';
+    updateBanner();
   });
 
   const unsubTelemetry = wsClient.onTelemetry((data) => {
@@ -726,13 +749,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       const el = document.getElementById('val-pro-ers');
       if (el) el.textContent = data.ersMode;
     }
-    if (typeof data.fuel === 'number') state.fuel = `${data.fuel >= 0 ? '+' : ''}${data.fuel.toFixed(2)} LP`;
+    if (typeof data.fuel === 'number') state.fuelNum = data.fuel;
     if (Array.isArray(data.tyreTemps) && data.tyreTemps.length === 4) state.tyreTemps = data.tyreTemps;
-    if (typeof data.tyreCompound === 'string') {
-      state.tyreCompound = data.tyreCompound;
-      const el = document.getElementById('btn-pit-tyre');
-      if (el) el.textContent = data.tyreAge > 0 ? `${data.tyreCompound} • ${data.tyreAge}L` : `TYRE: ${data.tyreCompound}`;
-    }
+    if (typeof data.tyreCompound === 'string') state.tyreCompound = data.tyreCompound;
     if (typeof data.tyreAge === 'number') state.tyreAge = data.tyreAge;
     if (typeof data.drs === 'boolean') state.flags.drs = data.drs;
     if (typeof data.drsAllowed === 'boolean') state.drsAllowed = data.drsAllowed;
@@ -742,6 +761,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     if (typeof data.position === 'number' && data.position > 0) state.position = data.position;
     if (typeof data.lap === 'number' && data.lap > 0) state.lap = data.lap;
     if (typeof data.totalLaps === 'number' && data.totalLaps > 0) state.totalLaps = data.totalLaps;
+    if (typeof data.sessionType === 'string') state.sessionType = data.sessionType;
     if (typeof data.track === 'string') state.track = data.track;
     if (typeof data.weather === 'string') state.weather = data.weather;
     if (typeof data.safetyCar === 'string') state.safetyCar = data.safetyCar;
@@ -753,6 +773,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       if (el) el.textContent = data.mix;
     }
     if (typeof data.lastLap === 'string') state.lastLap = data.lastLap;
+
     processTelemetryHaptics({
       gear: state.gear,
       rpm: state.rpm,
@@ -779,6 +800,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
   updateLcd();
 
   return () => {
+    pedalAnimator.destroy();
     motionSteer.stop(onMotionSample);
     unsubStatus();
     unsubTelemetry();

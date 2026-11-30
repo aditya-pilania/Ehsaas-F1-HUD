@@ -2,6 +2,20 @@ const FUEL_MIX_LABELS = ['LEAN', 'STD', 'RICH', 'MAX'];
 const ERS_MODE_LABELS = ['NONE', 'MED', 'HOTLAP', 'OVT'];
 const WEATHER_LABELS = ['DRY', 'CLOUDY', 'OVERCAST', 'L.RAIN', 'H.RAIN', 'STORM'];
 const FIA_FLAG_LABELS = ['NONE', 'GREEN', 'BLUE', 'YELLOW', 'RED'];
+const SESSION_TYPE_LABELS = {
+  1: 'PRACTICE',
+  2: 'PRACTICE',
+  3: 'PRACTICE',
+  4: 'PRACTICE',
+  5: 'QUALIFYING',
+  6: 'QUALIFYING',
+  7: 'QUALIFYING',
+  8: 'QUALIFYING',
+  9: 'QUALIFYING',
+  10: 'RACE',
+  11: 'RACE',
+  12: 'PRACTICE'
+};
 
 const TRACK_NAMES = {
   0: 'MELBOURNE',
@@ -78,11 +92,13 @@ export function parseF12020Packet(buf, state) {
     if (buf.length < 38) return false;
     const weatherIdx = buf.readUInt8(24);
     const totalLaps = buf.readUInt8(27);
+    const sessionTypeIdx = buf.readUInt8(30);
     const trackId = buf.readInt8(31);
     const pitSpeedLimit = buf.readUInt8(37);
 
     state.weather = WEATHER_LABELS[weatherIdx] || 'DRY';
     if (totalLaps > 0) state.totalLaps = totalLaps;
+    state.sessionType = SESSION_TYPE_LABELS[sessionTypeIdx] || '';
     if (trackId >= 0 && TRACK_NAMES[trackId]) state.track = TRACK_NAMES[trackId];
     if (pitSpeedLimit > 0) state.pitLimit = pitSpeedLimit;
 
