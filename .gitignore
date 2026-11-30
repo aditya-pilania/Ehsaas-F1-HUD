@@ -2,6 +2,8 @@ node_modules/
 mobile/dist/
 mobile/android/
 mobile/ios/
+.vscode/
+pyrefly.toml
 *.log
 .DS_Store
 stitch_f1_wheel_controller_simulator .zip

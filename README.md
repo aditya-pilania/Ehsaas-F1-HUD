@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/images/logo.jpg" alt="Ehsaas F1 HUD Logo" width="88" />
+  <img src="docs/images/logo.png" alt="Ehsaas F1 HUD Logo" width="120" />
   <h1>Ehsaas F1 HUD</h1>
   <p><strong>Turn your smartphone into a Formula 1 steering wheel &amp; live telemetry HUD for F1 2020.</strong></p>
 
@@ -18,11 +18,43 @@
 
 ## Live HTML HUD Showcase
 
-<div align="center">
-  <img src="docs/images/hud-w11.png" alt="Ehsaas F1 HUD — Mercedes W11 Cockpit" width="100%" />
-  <br /><br />
-  <img src="docs/images/hud-overview.png" alt="Ehsaas F1 HUD — Cockpit Menu" width="100%" />
-</div>
+### Cockpit Menu &amp; Calibration Settings
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screen-menu.png" alt="Cockpit Menu" width="100%" /><br />
+      <sub><strong>Cockpit Menu</strong> — Team Wheel &amp; Input Mode Selector</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screen-calibration.png" alt="Calibration &amp; UDP Settings" width="100%" /><br />
+      <sub><strong>Calibration &amp; UDP</strong> — Gyro Lock, Deadzone, Sensitivity, MPH/KMH &amp; Bridge IP</sub>
+    </td>
+  </tr>
+</table>
+
+### Steering Wheel &amp; Button Control HUDs
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screen-w11.png" alt="Mercedes-AMG W11 Steering Wheel" width="100%" /><br />
+      <sub><strong>Mercedes-AMG W11</strong> — Petronas Teal Tilt Steering HUD</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screen-sf1000.png" alt="Ferrari SF1000 Steering Wheel" width="100%" /><br />
+      <sub><strong>Ferrari SF1000</strong> — Racing Crimson Tilt Steering HUD</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/screen-mcl35.png" alt="McLaren MCL35 Steering Wheel" width="100%" /><br />
+      <sub><strong>McLaren MCL35</strong> — Papaya Amber &amp; Blue Tilt Steering HUD</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/screen-buttons.png" alt="Button Controls HUD" width="100%" /><br />
+      <sub><strong>Button Controls HUD</strong> — Left/Right Thumb Steering Pads</sub>
+    </td>
+  </tr>
+</table>
 
 ### Cockpit Modes &amp; Features
 | Mode | Highlights |
