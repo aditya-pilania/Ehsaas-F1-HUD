@@ -12,14 +12,14 @@ export function createPedalAnimator({ getThrottle, getBrake }) {
   };
 
   function updateDom(now) {
-    const dt = Math.min((now - visual.lastTime) / 1000, 0.05);
+    const dt = Math.max(0.001, Math.min((now - visual.lastTime) / 1000, 0.05));
     visual.lastTime = now;
 
     const targetT = getThrottle();
     const targetB = getBrake();
 
-    // Exponential decay smoothing factor (lambda = 11.0 for soft hydraulic feel)
-    const factor = 1 - Math.exp(-11.0 * dt);
+    // Exponential decay smoothing factor (lambda = 12.0 for soft hydraulic feel)
+    const factor = 1 - Math.exp(-12.0 * dt);
 
     visual.throttle += (targetT - visual.throttle) * factor;
     visual.brake += (targetB - visual.brake) * factor;
@@ -64,10 +64,19 @@ export function createPedalAnimator({ getThrottle, getBrake }) {
 
   return {
     kick() {
-      visual.lastTime = performance.now();
       if (!visual.rafId) {
+        visual.lastTime = performance.now();
         visual.rafId = requestAnimationFrame(updateDom);
       }
+    },
+    setDirect(pedal, pct) {
+      visual[pedal] = pct;
+      const el = document.getElementById(pedal + '-fluid') || document.getElementById(pedal + '-fill');
+      const pctEl = document.getElementById(pedal + '-pct');
+      const barEl = document.getElementById('bar-' + pedal);
+      if (el) el.style.height = `${pct}%`;
+      if (pctEl) pctEl.textContent = String(Math.round(pct));
+      if (barEl) barEl.style.height = `${Math.round(pct)}%`;
     },
     destroy() {
       if (visual.rafId) {

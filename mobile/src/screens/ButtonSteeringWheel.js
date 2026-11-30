@@ -225,6 +225,7 @@ export function renderButtonSteeringWheel(container, navigate) {
       const rect = track.getBoundingClientRect();
       const pct = Math.max(0, Math.min(100, Math.round(((rect.bottom - clientY) / rect.height) * 100)));
       state[pedal] = pct;
+      pedalAnimator.setDirect(pedal, pct);
       updateLcd();
     };
     track.addEventListener('pointerdown', (e) => {
