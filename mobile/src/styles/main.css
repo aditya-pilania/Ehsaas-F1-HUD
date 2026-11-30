@@ -143,53 +143,79 @@
     0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
-/* ── Gas & Brake Pedal Animations ── */
-@keyframes f1TelemetrySweep {
-  0%   { transform: translateY(100%); }
-  100% { transform: translateY(-100%); }
+/* ── HYDRAULIC PEDAL FILL & TELEMETRY STYLES ── */
+.pedal-track-bg {
+  background: radial-gradient(circle at 50% 100%, #171b23 0%, #0b0e13 100%);
 }
-@keyframes pedalGlowPulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.72; }
+
+.pedal-fluid-container {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 0%;
+  will-change: height;
+  overflow: hidden;
+  border-radius: 0 0 5px 5px;
 }
-@keyframes digitFlipIn {
-  0%   { transform: translateY(-28%); opacity: 0; }
-  100% { transform: translateY(0);    opacity: 1; }
+
+.brake-fluid {
+  background: linear-gradient(to top,
+    #6e0516 0%,
+    #b80c25 35%,
+    #ff1744 75%,
+    #ff5277 100%
+  );
+  box-shadow: 0 0 25px rgba(255, 23, 68, 0.45);
 }
-.pedal-fill-gpu {
-  transform-origin: bottom center;
-  transform: scaleY(0);
-  will-change: transform;
+
+.gas-fluid {
+  background: linear-gradient(to top,
+    #00574d 0%,
+    #00a896 35%,
+    #00d2be 70%,
+    #00e676 100%
+  );
+  box-shadow: 0 0 25px rgba(0, 210, 190, 0.45);
 }
-.brake-plasma-fill {
-  background: linear-gradient(to top, rgba(140, 6, 28, 0.95) 0%, #FF1744 55%, #FF6B8A 85%, #FF8A9E 100%);
-  box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.78), inset 0 -2px 8px 0 rgba(255, 23, 68, 0.3), 0 0 24px rgba(255, 23, 68, 0.6), 0 0 48px rgba(255, 23, 68, 0.2);
+
+.fluid-meniscus {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 0 8px 1px rgba(255, 255, 255, 0.9),
+    0 0 16px 2px currentColor;
 }
-.brake-plasma-fill.pedal-high {
-  animation: pedalGlowPulse 0.38s ease-in-out infinite;
-  box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.78), 0 0 36px rgba(255, 23, 68, 0.9), 0 0 64px rgba(255, 23, 68, 0.45);
+
+@keyframes fluidSheenSlow {
+  0% { transform: translateY(100%); opacity: 0; }
+  50% { opacity: 0.22; }
+  100% { transform: translateY(-100%); opacity: 0; }
 }
-.gas-plasma-fill {
-  background: linear-gradient(to top, rgba(0, 100, 90, 0.95) 0%, #00D2BE 42%, #00E676 80%, #69FFB8 100%);
-  box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.80), inset 0 -2px 8px 0 rgba(0, 210, 190, 0.3), 0 0 24px rgba(0, 230, 118, 0.6), 0 0 48px rgba(0, 230, 118, 0.2);
+
+.fluid-sheen-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    transparent 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 100%
+  );
+  animation: fluidSheenSlow 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
 }
-.gas-plasma-fill.pedal-high {
-  animation: pedalGlowPulse 0.38s ease-in-out infinite;
-  box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.80), 0 0 36px rgba(0, 230, 118, 0.9), 0 0 64px rgba(0, 230, 118, 0.45);
-}
-.f1-telemetry-sheen {
-  background: linear-gradient(to top, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.30) 50%, rgba(255, 255, 255, 0) 100%);
-  will-change: transform, opacity;
-  transition: opacity 0.25s ease;
-}
-.f1-telemetry-sheen.sheen-active {
-  animation: f1TelemetrySweep 0.72s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-.f1-telemetry-sheen.sheen-idle {
-  animation: f1TelemetrySweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  opacity: 0.3;
-}
-.pedal-pct-flip {
-  display: inline-block;
-  animation: digitFlipIn 0.1s cubic-bezier(0.2, 0, 0, 1) both;
+
+.telemetry-badge {
+  background: rgba(11, 14, 19, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }

@@ -129,18 +129,24 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
         <span class="font-label text-label-sm text-dark-secondary uppercase tracking-wider">BRK</span>
 
-        <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
-          <div id="brake-fill" class="relative w-full h-full brake-plasma-fill pedal-fill-gpu overflow-hidden pointer-events-none">
-            <div class="absolute inset-0 f1-telemetry-sheen sheen-idle pointer-events-none"></div>
+        <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md pedal-track-bg border border-dark-outline-variant/70 overflow-hidden cursor-ns-resize touch-none">
+          <div class="absolute inset-0 flex flex-col justify-between py-4 pointer-events-none opacity-25 z-0">
+            <span class="w-full border-t border-white/20"></span>
+            <span class="w-full border-t border-white/20"></span>
+            <span class="w-full border-t border-white/20"></span>
+            <span class="w-full border-t border-white/20"></span>
           </div>
-          <div class="absolute inset-0 flex flex-col justify-between py-gutter-xs pointer-events-none opacity-40">
-            <span class="w-full border-t border-dark-outline-variant"></span>
-            <span class="w-full border-t border-dark-outline-variant"></span>
-            <span class="w-full border-t border-dark-outline-variant"></span>
-            <span class="w-full border-t border-dark-outline-variant"></span>
+          <div id="brake-fill" class="pedal-fluid-container brake-fluid z-10 text-shift-red">
+            <div class="fluid-meniscus"></div>
+            <div class="fluid-sheen-sweep"></div>
+          </div>
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+            <div class="telemetry-badge px-2 py-0.5 rounded flex items-baseline justify-center min-w-[38px]">
+              <span id="brake-pct" class="font-display font-bold text-sm text-white tabular-nums tracking-tight leading-none">0</span>
+              <span class="text-[8px] font-sans font-medium text-white/50 ml-0.5 leading-none">%</span>
+            </div>
           </div>
         </div>
-        <span id="brake-pct" class="font-mono text-mono-sm text-dark-secondary tabular-nums">0%</span>
       </aside>
 
       <!-- STEERING WHEEL CHASSIS -->
@@ -349,18 +355,24 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
         <span class="font-label text-label-sm ${cfg.gasColor} uppercase tracking-wider">GAS</span>
 
-        <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
-          <div id="throttle-fill" class="relative w-full h-full gas-plasma-fill pedal-fill-gpu overflow-hidden pointer-events-none">
-            <div class="absolute inset-0 f1-telemetry-sheen sheen-idle pointer-events-none"></div>
+        <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md pedal-track-bg border border-dark-outline-variant/70 overflow-hidden cursor-ns-resize touch-none">
+          <div class="absolute inset-0 flex flex-col justify-between py-4 pointer-events-none opacity-25 z-0">
+            <span class="w-full border-t border-white/20"></span>
+            <span class="w-full border-t border-white/20"></span>
+            <span class="w-full border-t border-white/20"></span>
+            <span class="w-full border-t border-white/20"></span>
           </div>
-          <div class="absolute inset-0 flex flex-col justify-between py-gutter-xs pointer-events-none opacity-40">
-            <span class="w-full border-t border-dark-outline-variant"></span>
-            <span class="w-full border-t border-dark-outline-variant"></span>
-            <span class="w-full border-t border-dark-outline-variant"></span>
-            <span class="w-full border-t border-dark-outline-variant"></span>
+          <div id="throttle-fill" class="pedal-fluid-container gas-fluid z-10 text-shift-green">
+            <div class="fluid-meniscus"></div>
+            <div class="fluid-sheen-sweep"></div>
+          </div>
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+            <div class="telemetry-badge px-2 py-0.5 rounded flex items-baseline justify-center min-w-[38px]">
+              <span id="throttle-pct" class="font-display font-bold text-sm text-white tabular-nums tracking-tight leading-none">0</span>
+              <span class="text-[8px] font-sans font-medium text-white/50 ml-0.5 leading-none">%</span>
+            </div>
           </div>
         </div>
-        <span id="throttle-pct" class="font-mono text-mono-sm ${cfg.gasColor} tabular-nums">0%</span>
       </aside>
     </main>
   `;

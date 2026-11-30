@@ -1,67 +1,49 @@
 /**
- * Spring-physics animator for vertical gas & brake pedal bars.
- * Drives GPU scaleY, sheen speed, high-load glow (>=80%), and integer flip.
+ * Soft, hydraulic fluid animator for vertical gas & brake pedal reservoirs.
+ * Uses time-delta based exponential damping for silky-smooth 60/120Hz continuous motion.
+ * No layout thrashing, no forced reflows, sub-pixel rendering.
  */
 export function createPedalAnimator({ getThrottle, getBrake }) {
-  const visual = { throttle: 0, brake: 0, vThrottle: 0, vBrake: 0, rafId: null };
-  let lastThrottleInt = -1;
-  let lastBrakeInt = -1;
+  const visual = {
+    throttle: 0,
+    brake: 0,
+    lastTime: performance.now(),
+    rafId: null,
+  };
 
-  function springStep(current, target, velocity, stiffness = 0.18, damping = 0.72) {
-    const force = (target - current) * stiffness;
-    velocity = velocity * damping + force;
-    current += velocity;
-    if (Math.abs(target - current) < 0.04 && Math.abs(velocity) < 0.04) {
-      current = target;
-      velocity = 0;
-    }
-    return { val: current, vel: velocity };
-  }
+  function updateDom(now) {
+    const dt = Math.min((now - visual.lastTime) / 1000, 0.05);
+    visual.lastTime = now;
 
-  function setPctText(el, intVal) {
-    if (!el) return;
-    el.classList.remove('pedal-pct-flip');
-    void el.offsetWidth;
-    el.textContent = String(intVal);
-    el.classList.add('pedal-pct-flip');
-  }
-
-  function updateVisuals(fillEl, pct) {
-    if (!fillEl) return;
-    fillEl.style.transform = `scaleY(${(pct / 100).toFixed(4)})`;
-    fillEl.classList.toggle('pedal-high', pct >= 80);
-    const sheen = fillEl.querySelector('.f1-telemetry-sheen');
-    if (sheen) {
-      sheen.classList.toggle('sheen-active', pct > 2);
-      sheen.classList.toggle('sheen-idle', pct <= 2);
-    }
-  }
-
-  function step() {
     const targetT = getThrottle();
     const targetB = getBrake();
 
-    const ts = springStep(visual.throttle, targetT, visual.vThrottle);
-    visual.throttle = ts.val;
-    visual.vThrottle = ts.vel;
+    // Exponential decay smoothing factor (lambda = 11.0 for soft hydraulic feel)
+    const factor = 1 - Math.exp(-11.0 * dt);
 
-    const bs = springStep(visual.brake, targetB, visual.vBrake);
-    visual.brake = bs.val;
-    visual.vBrake = bs.vel;
+    visual.throttle += (targetT - visual.throttle) * factor;
+    visual.brake += (targetB - visual.brake) * factor;
 
-    updateVisuals(document.getElementById('throttle-fill'), visual.throttle);
-    updateVisuals(document.getElementById('brake-fill'), visual.brake);
+    if (Math.abs(targetT - visual.throttle) < 0.02) visual.throttle = targetT;
+    if (Math.abs(targetB - visual.brake) < 0.02) visual.brake = targetB;
+
+    const tFluid = document.getElementById('throttle-fluid') || document.getElementById('throttle-fill');
+    const bFluid = document.getElementById('brake-fluid') || document.getElementById('brake-fill');
+
+    if (tFluid) tFluid.style.height = `${visual.throttle.toFixed(2)}%`;
+    if (bFluid) bFluid.style.height = `${visual.brake.toFixed(2)}%`;
 
     const tInt = Math.round(visual.throttle);
     const bInt = Math.round(visual.brake);
 
-    if (tInt !== lastThrottleInt) {
-      setPctText(document.getElementById('throttle-pct'), tInt);
-      lastThrottleInt = tInt;
+    const tPct = document.getElementById('throttle-pct');
+    const bPct = document.getElementById('brake-pct');
+
+    if (tPct && tPct.textContent !== String(tInt)) {
+      tPct.textContent = String(tInt);
     }
-    if (bInt !== lastBrakeInt) {
-      setPctText(document.getElementById('brake-pct'), bInt);
-      lastBrakeInt = bInt;
+    if (bPct && bPct.textContent !== String(bInt)) {
+      bPct.textContent = String(bInt);
     }
 
     const barT = document.getElementById('bar-throttle');
@@ -69,12 +51,12 @@ export function createPedalAnimator({ getThrottle, getBrake }) {
     if (barT) barT.style.height = `${tInt}%`;
     if (barB) barB.style.height = `${bInt}%`;
 
-    const stillMoving =
-      visual.throttle !== targetT || visual.vThrottle !== 0 ||
-      visual.brake !== targetB || visual.vBrake !== 0;
+    const isMoving =
+      Math.abs(targetT - visual.throttle) > 0.02 ||
+      Math.abs(targetB - visual.brake) > 0.02;
 
-    if (stillMoving) {
-      visual.rafId = requestAnimationFrame(step);
+    if (isMoving) {
+      visual.rafId = requestAnimationFrame(updateDom);
     } else {
       visual.rafId = null;
     }
@@ -82,8 +64,9 @@ export function createPedalAnimator({ getThrottle, getBrake }) {
 
   return {
     kick() {
+      visual.lastTime = performance.now();
       if (!visual.rafId) {
-        visual.rafId = requestAnimationFrame(step);
+        visual.rafId = requestAnimationFrame(updateDom);
       }
     },
     destroy() {
