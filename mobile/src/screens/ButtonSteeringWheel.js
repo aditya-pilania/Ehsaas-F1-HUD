@@ -1,11 +1,13 @@
 import { createTelemetryHaptics, triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
 import { ButtonSteerController } from '../services/buttonSteer.js';
+import { createPedalAnimator } from '../services/pedalAnimator.js';
 import { getSettings, saveSettings } from '../services/storage.js';
 import { wsClient } from '../services/wsClient.js';
 
 export function renderButtonSteeringWheel(container, navigate) {
   const settings = getSettings();
   const speedUnit = settings.speedUnit === 'mph' ? 'mph' : 'kmh';
+  const pedalAnimator = createPedalAnimator({ getThrottle: () => state.throttle, getBrake: () => state.brake });
   document.body.className = 'cockpit-ambient text-dark-on-background w-screen h-screen overflow-hidden select-none';
 
   const state = {
@@ -135,7 +137,9 @@ export function renderButtonSteeringWheel(container, navigate) {
           <div class="flex flex-col items-center justify-between gap-gutter-xs">
             <span class="font-label text-label-sm text-dark-secondary uppercase">BRK</span>
             <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
-              <div id="brake-fill" class="w-full bg-shift-red pointer-events-none" style="height: 0%"></div>
+              <div id="brake-fill" class="relative w-full h-full brake-plasma-fill pedal-fill-gpu overflow-hidden pointer-events-none">
+                <div class="absolute inset-0 f1-telemetry-sheen sheen-idle pointer-events-none"></div>
+              </div>
             </div>
             <span id="brake-pct" class="font-mono text-mono-sm text-dark-secondary tabular-nums">0%</span>
           </div>
@@ -143,7 +147,9 @@ export function renderButtonSteeringWheel(container, navigate) {
           <div class="flex flex-col items-center justify-between gap-gutter-xs">
             <span class="font-label text-label-sm text-petronas-teal uppercase">GAS</span>
             <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
-              <div id="throttle-fill" class="w-full bg-shift-green pointer-events-none" style="height: 0%"></div>
+              <div id="throttle-fill" class="relative w-full h-full gas-plasma-fill pedal-fill-gpu overflow-hidden pointer-events-none">
+                <div class="absolute inset-0 f1-telemetry-sheen sheen-idle pointer-events-none"></div>
+              </div>
             </div>
             <span id="throttle-pct" class="font-mono text-mono-sm text-petronas-teal tabular-nums">0%</span>
           </div>
@@ -190,10 +196,7 @@ export function renderButtonSteeringWheel(container, navigate) {
     document.getElementById('lcd-rpm').textContent = Math.round(state.rpm).toLocaleString('en-US');
     document.getElementById('lcd-pos').textContent = state.position > 0 ? `P${state.position}` : 'P--';
     document.getElementById('lcd-ers').textContent = `ERS ${Math.round(state.ersPct)}%`;
-    document.getElementById('throttle-fill').style.height = `${state.throttle}%`;
-    document.getElementById('throttle-pct').textContent = `${state.throttle}%`;
-    document.getElementById('brake-fill').style.height = `${state.brake}%`;
-    document.getElementById('brake-pct').textContent = `${state.brake}%`;
+    pedalAnimator.kick();
     renderShiftLeds();
   }
 

@@ -56,7 +56,7 @@ jobs:
           python3 -c "
           from PIL import Image
           import os
-          img = Image.open('../docs/images/logo.png').convert('RGBA')
+          img = Image.open('resources/icon.png').convert('RGBA')
           sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
           for folder, sz in sizes.items():
               d = os.path.join('android/app/src/main/res', folder)

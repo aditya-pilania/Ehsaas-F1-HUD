@@ -1,5 +1,6 @@
 import { createTelemetryHaptics, triggerHaptic, triggerSelectionHaptic } from '../services/haptics.js';
 import { motionSteer } from '../services/motion.js';
+import { createPedalAnimator } from '../services/pedalAnimator.js';
 import { getSettings, saveSettings } from '../services/storage.js';
 import { wsClient } from '../services/wsClient.js';
 
@@ -129,7 +130,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
         <span class="font-label text-label-sm text-dark-secondary uppercase tracking-wider">BRK</span>
 
         <div id="brake-track" role="slider" tabindex="0" aria-label="Brake strength percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
-          <div id="brake-fill" class="w-full bg-shift-red pointer-events-none" style="height: 0%"></div>
+          <div id="brake-fill" class="relative w-full h-full brake-plasma-fill pedal-fill-gpu overflow-hidden pointer-events-none">
+            <div class="absolute inset-0 f1-telemetry-sheen sheen-idle pointer-events-none"></div>
+          </div>
           <div class="absolute inset-0 flex flex-col justify-between py-gutter-xs pointer-events-none opacity-40">
             <span class="w-full border-t border-dark-outline-variant"></span>
             <span class="w-full border-t border-dark-outline-variant"></span>
@@ -347,7 +350,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
         <span class="font-label text-label-sm ${cfg.gasColor} uppercase tracking-wider">GAS</span>
 
         <div id="throttle-track" role="slider" tabindex="0" aria-label="Acceleration percentage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
-          <div id="throttle-fill" class="w-full bg-shift-green pointer-events-none" style="height: 0%"></div>
+          <div id="throttle-fill" class="relative w-full h-full gas-plasma-fill pedal-fill-gpu overflow-hidden pointer-events-none">
+            <div class="absolute inset-0 f1-telemetry-sheen sheen-idle pointer-events-none"></div>
+          </div>
           <div class="absolute inset-0 flex flex-col justify-between py-gutter-xs pointer-events-none opacity-40">
             <span class="w-full border-t border-dark-outline-variant"></span>
             <span class="w-full border-t border-dark-outline-variant"></span>
@@ -499,14 +504,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     document.getElementById('tyre-rl').textContent = `${Math.round(rl)}°C`;
     document.getElementById('tyre-rr').textContent = `${Math.round(rr)}°C`;
 
-    document.getElementById('bar-throttle').style.height = `${state.throttle}%`;
-    document.getElementById('bar-brake').style.height = `${state.brake}%`;
-    document.getElementById('throttle-fill').style.height = `${state.throttle}%`;
-    document.getElementById('throttle-pct').textContent = `${state.throttle}%`;
     document.getElementById('throttle-track').setAttribute('aria-valuenow', String(state.throttle));
-    document.getElementById('brake-fill').style.height = `${state.brake}%`;
-    document.getElementById('brake-pct').textContent = `${state.brake}%`;
     document.getElementById('brake-track').setAttribute('aria-valuenow', String(state.brake));
+    pedalAnimator.kick();
 
     updateBanner();
     syncFlagHighlights();
@@ -688,6 +688,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
   });
 
   const processTelemetryHaptics = createTelemetryHaptics();
+  const pedalAnimator = createPedalAnimator({ getThrottle: () => state.throttle, getBrake: () => state.brake });
 
   wsClient.connect({ autoReconnect: true });
 
