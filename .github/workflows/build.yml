@@ -66,11 +66,64 @@ jobs:
               resized.save(os.path.join(d, 'ic_launcher_round.png'))
           "
           npx cap sync android
+          python3 -c "
+          import glob
+          # 1. Bump versionCode so Android allows in-place updates
+          g = 'android/app/build.gradle'
+          bg = open(g).read().replace('versionCode 1', 'versionCode ${{ github.run_number }}').replace('versionName \"1.0\"', 'versionName \"1.1.${{ github.run_number }}\"')
+          open(g, 'w').write(bg)
+
+          # 2. Enable Sticky Immersive Fullscreen in MainActivity (hides nav bar + notification bar)
+          for ma in glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True):
+              code = '''package com.ehsaas.f1wheel;
+
+import android.os.Bundle;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        hideSystemBars();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
+    }
+
+    private void hideSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (ctrl != null) {
+            ctrl.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            ctrl.hide(WindowInsetsCompat.Type.systemBars());
+        }
+    }
+}
+'''
+              open(ma, 'w').write(code)
+          "
       - name: Build Android APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Ehsaas-F1-Wheel.apk
+      - name: Sign & Rename APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Ehsaas-F1-Wheel.apk
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+            "$APKSIGNER" sign --ks release.keystore --ks-pass "pass:$KEYSTORE_PASS" --ks-key-alias "$KEY_ALIAS" Ehsaas-F1-Wheel.apk
+            rm -f release.keystore
+          fi
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:

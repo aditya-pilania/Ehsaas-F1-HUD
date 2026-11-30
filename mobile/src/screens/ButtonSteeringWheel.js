@@ -262,29 +262,38 @@ export function renderButtonSteeringWheel(container, navigate) {
   bindSteerPad('btn-steer-left', 'LEFT');
   bindSteerPad('btn-steer-right', 'RIGHT');
 
-  document.getElementById('btn-exit-menu').addEventListener('click', () => {
+  function onFastTap(idOrEl, handler) {
+    const el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handler(e);
+    });
+  }
+
+  onFastTap('btn-exit-menu', () => {
     triggerHaptic('light');
     navigate('menu');
   });
 
-  document.getElementById('btn-toggle-hud-mode').addEventListener('click', () => {
+  onFastTap('btn-toggle-hud-mode', () => {
     triggerHaptic('light');
     state.hudMode = state.hudMode === 'pro' ? 'casual' : 'pro';
     saveSettings({ hudMode: state.hudMode });
     applyHudMode();
   });
 
-  document.getElementById('btn-gear-down').addEventListener('click', () => {
+  onFastTap('btn-gear-down', () => {
     triggerHaptic('medium');
     wsClient.sendEvent('gear_down', true);
   });
 
-  document.getElementById('btn-gear-up').addEventListener('click', () => {
+  onFastTap('btn-gear-up', () => {
     triggerHaptic('medium');
     wsClient.sendEvent('gear_up', true);
   });
 
-  document.getElementById('btn-mfd').addEventListener('click', () => {
+  onFastTap('btn-mfd', () => {
     triggerHaptic('light');
     wsClient.sendEvent('mfd', 'cycle');
   });
@@ -294,8 +303,8 @@ export function renderButtonSteeringWheel(container, navigate) {
     ['btn-ovt', 'ovt'],
     ['btn-pit', 'pit']
   ].forEach(([id, flag]) => {
-    const btn = document.getElementById(id);
-    btn.addEventListener('click', () => {
+    onFastTap(id, () => {
+      const btn = document.getElementById(id);
       state[flag] = !state[flag];
       triggerHaptic('medium');
       wsClient.sendEvent(flag, state[flag]);
@@ -304,14 +313,14 @@ export function renderButtonSteeringWheel(container, navigate) {
     });
   });
 
-  document.getElementById('btn-rotary-strat').addEventListener('click', () => {
+  onFastTap('btn-rotary-strat', () => {
     triggerSelectionHaptic();
     state.stratIdx = (state.stratIdx + 1) % stratModes.length;
     document.getElementById('val-strat').textContent = stratModes[state.stratIdx];
     wsClient.sendEvent('rotary', { dial: 'mix', value: stratModes[state.stratIdx] });
   });
 
-  document.getElementById('btn-rotary-hpp').addEventListener('click', () => {
+  onFastTap('btn-rotary-hpp', () => {
     triggerSelectionHaptic();
     state.hppIdx = (state.hppIdx + 1) % hppModes.length;
     document.getElementById('val-hpp').textContent = hppModes[state.hppIdx];

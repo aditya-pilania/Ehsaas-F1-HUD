@@ -563,19 +563,28 @@ export function renderWheelHud(container, navigate, team = 'w11') {
   initVerticalPedal('brake-track', 'brake');
   initVerticalPedal('throttle-track', 'throttle');
 
-  document.getElementById('btn-exit-menu').addEventListener('click', () => {
+  function onFastTap(idOrEl, handler) {
+    const el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handler(e);
+    });
+  }
+
+  onFastTap('btn-exit-menu', () => {
     triggerHaptic('light');
     navigate('menu');
   });
 
-  document.getElementById('btn-toggle-hud-mode').addEventListener('click', () => {
+  onFastTap('btn-toggle-hud-mode', () => {
     triggerHaptic('light');
     state.hudMode = state.hudMode === 'pro' ? 'casual' : 'pro';
     saveSettings({ hudMode: state.hudMode });
     applyHudMode();
   });
 
-  document.getElementById('btn-hud-zero').addEventListener('click', async () => {
+  onFastTap('btn-hud-zero', async () => {
     triggerHaptic('medium');
     await motionSteer.calibrateZero();
     const btn = document.getElementById('btn-hud-zero');
@@ -587,24 +596,24 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     }
   });
 
-  document.getElementById('btn-gear-down').addEventListener('click', () => {
+  onFastTap('btn-gear-down', () => {
     triggerHaptic('medium');
     wsClient.sendEvent('gear_down', true);
   });
 
-  document.getElementById('btn-gear-up').addEventListener('click', () => {
+  onFastTap('btn-gear-up', () => {
     triggerHaptic('medium');
     wsClient.sendEvent('gear_up', true);
   });
 
   [0, 1, 2, 3].forEach((i) => {
-    document.getElementById(`tab-mfd-${i}`).addEventListener('click', () => {
+    onFastTap(`tab-mfd-${i}`, () => {
       triggerHaptic('light');
       setMfdPage(i);
     });
   });
 
-  document.getElementById('btn-pit-tyre').addEventListener('click', () => {
+  onFastTap('btn-pit-tyre', () => {
     triggerSelectionHaptic();
     state.tyreIdx = (state.tyreIdx + 1) % TYRE_MODES.length;
     const val = TYRE_MODES[state.tyreIdx];
@@ -612,7 +621,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     wsClient.sendEvent('rotary', { dial: 'tyre', value: val });
   });
 
-  document.getElementById('btn-pro-mix').addEventListener('click', () => {
+  onFastTap('btn-pro-mix', () => {
     triggerSelectionHaptic();
     state.mixIdx = (state.mixIdx + 1) % MIX_MODES.length;
     const val = MIX_MODES[state.mixIdx];
@@ -620,7 +629,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     wsClient.sendEvent('rotary', { dial: 'mix', value: val });
   });
 
-  document.getElementById('btn-pro-ers').addEventListener('click', () => {
+  onFastTap('btn-pro-ers', () => {
     triggerSelectionHaptic();
     state.ersIdx = (state.ersIdx + 1) % ERS_MODES.length;
     const val = ERS_MODES[state.ersIdx];
@@ -628,7 +637,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     wsClient.sendEvent('rotary', { dial: 'hpp', value: val });
   });
 
-  document.getElementById('btn-ack').addEventListener('click', () => {
+  onFastTap('btn-ack', () => {
     triggerHaptic('light');
     wsClient.sendEvent('ack', true);
     state.ackTimer = Date.now() + 1800;
@@ -639,28 +648,28 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     }, 1850);
   });
 
-  document.getElementById('btn-bbal-minus').addEventListener('click', () => {
+  onFastTap('btn-bbal-minus', () => {
     triggerSelectionHaptic();
     state.bbal = Math.max(50, state.bbal - 1);
     document.getElementById('val-bbal').textContent = `${state.bbal}%`;
     wsClient.sendEvent('bbal', { dir: '-', value: state.bbal });
   });
 
-  document.getElementById('btn-bbal-plus').addEventListener('click', () => {
+  onFastTap('btn-bbal-plus', () => {
     triggerSelectionHaptic();
     state.bbal = Math.min(70, state.bbal + 1);
     document.getElementById('val-bbal').textContent = `${state.bbal}%`;
     wsClient.sendEvent('bbal', { dir: '+', value: state.bbal });
   });
 
-  document.getElementById('btn-diff-minus').addEventListener('click', () => {
+  onFastTap('btn-diff-minus', () => {
     triggerSelectionHaptic();
     state.diff = Math.max(50, state.diff - 5);
     document.getElementById('val-diff').textContent = `${state.diff}%`;
     wsClient.sendEvent('diff', { dir: '-', value: state.diff });
   });
 
-  document.getElementById('btn-diff-plus').addEventListener('click', () => {
+  onFastTap('btn-diff-plus', () => {
     triggerSelectionHaptic();
     state.diff = Math.min(100, state.diff + 5);
     document.getElementById('val-diff').textContent = `${state.diff}%`;
@@ -668,7 +677,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
   });
 
   container.querySelectorAll('[data-flag]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    onFastTap(btn, () => {
       const flag = btn.getAttribute('data-flag');
       state.flags[flag] = !state.flags[flag];
       triggerHaptic('medium');
