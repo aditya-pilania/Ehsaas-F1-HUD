@@ -120,12 +120,12 @@ export function parseF12020Packet(buf, state) {
   // Packet ID 2: Lap Data (53 bytes per car)
   if (packetId === 2) {
     const offset = 24 + playerCarIndex * 53;
-    if (buf.length < offset + 43) return false;
+    if (buf.length < offset + 47) return false;
     const lastLapSec = buf.readFloatLE(offset + 0);
     const bestLapSec = buf.readFloatLE(offset + 12);
-    const position = buf.readUInt8(offset + 40);
-    const lap = buf.readUInt8(offset + 41);
-    const pitStatus = buf.readUInt8(offset + 42);
+    const position = buf.readUInt8(offset + 44);
+    const lap = buf.readUInt8(offset + 45);
+    const pitStatus = buf.readUInt8(offset + 46);
 
     if (lastLapSec > 0) {
       state.lastLap = formatLapTime(lastLapSec);

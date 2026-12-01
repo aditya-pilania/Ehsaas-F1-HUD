@@ -147,13 +147,13 @@ def parse_f1_2020_packet(data, state):
 
     if packet_id == 2:
         off = 24 + player_idx * 53
-        if len(data) < off + 43:
+        if len(data) < off + 47:
             return False
         last_lap = struct.unpack_from("<f", data, off)[0]
         best_lap = struct.unpack_from("<f", data, off + 12)[0]
-        pos = data[off + 40]
-        lap = data[off + 41]
-        pit_status = data[off + 42]
+        pos = data[off + 44]
+        lap = data[off + 45]
+        pit_status = data[off + 46]
         if last_lap > 0:
             state["lastLap"] = format_lap_time(last_lap)
             state["delta"] = format_delta(last_lap - best_lap) if best_lap > 0 else "+0.000"
@@ -257,19 +257,19 @@ class VirtualPad:
             return
         b = self.vg.XUSB_BUTTON
         mapping = {
-            "gear_up": b.XUSB_GAMEPAD_RIGHT_SHOULDER,
-            "gear_down": b.XUSB_GAMEPAD_LEFT_SHOULDER,
+            "gear_up": b.XUSB_GAMEPAD_A,
+            "gear_down": b.XUSB_GAMEPAD_X,
             "drs": b.XUSB_GAMEPAD_Y,
-            "pit": b.XUSB_GAMEPAD_X,
-            "ovt": b.XUSB_GAMEPAD_B,
-            "k1": b.XUSB_GAMEPAD_B,
-            "ot": b.XUSB_GAMEPAD_B,
-            "mfd": b.XUSB_GAMEPAD_DPAD_RIGHT,
+            "pit": b.XUSB_GAMEPAD_Y,
+            "ovt": b.XUSB_GAMEPAD_LEFT_SHOULDER,
+            "k1": b.XUSB_GAMEPAD_LEFT_SHOULDER,
+            "ot": b.XUSB_GAMEPAD_LEFT_SHOULDER,
+            "mfd": b.XUSB_GAMEPAD_B,
             "ack": b.XUSB_GAMEPAD_A,
             "neutral": b.XUSB_GAMEPAD_LEFT_THUMB,
-            "radio": b.XUSB_GAMEPAD_START,
-            "das": b.XUSB_GAMEPAD_START,
-            "slow": b.XUSB_GAMEPAD_START,
+            "radio": b.XUSB_GAMEPAD_RIGHT_SHOULDER,
+            "das": b.XUSB_GAMEPAD_RIGHT_SHOULDER,
+            "slow": b.XUSB_GAMEPAD_RIGHT_SHOULDER,
             "dpad_up": b.XUSB_GAMEPAD_DPAD_UP,
             "dpad_down": b.XUSB_GAMEPAD_DPAD_DOWN,
             "dpad_left": b.XUSB_GAMEPAD_DPAD_LEFT,
@@ -283,7 +283,7 @@ class VirtualPad:
             elif action == "rotary":
                 dial = value.get("dial") if isinstance(value, dict) else ""
                 if dial in ("hpp", "soc"):
-                    btn = b.XUSB_GAMEPAD_B
+                    btn = b.XUSB_GAMEPAD_LEFT_SHOULDER
                 elif dial in ("tyre", "grip"):
                     btn = b.XUSB_GAMEPAD_DPAD_DOWN
                 else:

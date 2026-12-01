@@ -96,9 +96,9 @@ test('parses Lap Data Packet ID 2', () => {
   const body = Buffer.alloc(22 * 53);
   body.writeFloatLE(87.412, 0); // 1:27.412
   body.writeFloatLE(87.0, 12); // best lap 1:27.000
-  body.writeUInt8(2, 40); // P2
-  body.writeUInt8(14, 41); // Lap 14
-  body.writeUInt8(1, 42); // pitting
+  body.writeUInt8(2, 44); // P2
+  body.writeUInt8(14, 45); // Lap 14
+  body.writeUInt8(1, 46); // pitting
 
   const state = {};
   const ok = parseF12020Packet(Buffer.concat([header, body]), state);

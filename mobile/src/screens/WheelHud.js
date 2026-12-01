@@ -231,7 +231,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
         <!-- CENTER TELEMETRY COLUMN -->
         <div class="flex-1 min-w-0 flex flex-col gap-gutter-sm">
           <!-- HERO TELEMETRY GLASS CARD -->
-          <section aria-label="Primary Telemetry" class="relative flex-1 min-h-0 apple-liquid-glass ${cfg.heroGlowClass} rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col justify-between gap-gutter-xs sm:gap-gutter-sm overflow-hidden">
+          <section aria-label="Primary Telemetry" class="relative flex-1 min-h-0 apple-liquid-glass ${cfg.heroGlowClass} rounded-lg p-2 sm:p-gutter-md flex flex-col justify-between gap-1 sm:gap-gutter-sm overflow-hidden">
             <!-- Layered Team Silk Waves Behind Gear -->
             <svg id="crimson-wave-svg" class="absolute inset-x-0 bottom-8 w-full h-40 pointer-events-none transition-opacity duration-300" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true">
               <defs>
@@ -255,62 +255,62 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
             <!-- Wider Semicircular Segmented RPM Arc -->
             <div class="relative z-10 w-full flex flex-col items-center justify-center shrink-0">
-              <svg id="rpm-arc-svg" class="w-full max-w-[640px] h-14 sm:h-20 md:h-24" viewBox="0 0 640 96" aria-label="RPM Arc"></svg>
+              <svg id="rpm-arc-svg" class="w-full max-w-[640px] h-11 sm:h-16 md:h-20" viewBox="0 0 640 96" aria-label="RPM Arc"></svg>
               <span id="lcd-status-banner" class="hidden text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase -mt-2 truncate max-w-full"></span>
             </div>
 
             <!-- Center 3-Column Readout: SPEED | GEAR | RPM -->
-            <div class="relative z-10 grid grid-cols-12 gap-gutter-sm items-center px-gutter-sm sm:px-gutter-md my-auto">
+            <div class="relative z-10 flex-1 min-h-0 grid grid-cols-12 gap-gutter-sm items-center px-gutter-sm sm:px-gutter-md">
               <div class="col-span-4 flex flex-col items-center">
-                <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">SPEED</span>
-                <span id="lcd-speed" class="font-sf-italic text-[36px] sm:text-[44px] md:text-[50px] text-white leading-none tracking-tight tabular-nums">0</span>
-                <span id="lcd-speed-unit" class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase mt-1">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
+                <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-0.5">SPEED</span>
+                <span id="lcd-speed" class="font-sf-italic text-[34px] sm:text-[44px] md:text-[50px] text-white leading-none tracking-tight tabular-nums">0</span>
+                <span id="lcd-speed-unit" class="font-sf italic text-[11px] sm:text-label-sm text-dark-on-surface-variant uppercase mt-0.5">${speedUnit === 'mph' ? 'MPH' : 'KM/H'}</span>
               </div>
 
               <div class="col-span-4 flex items-center justify-center">
-                <div class="w-24 sm:w-28 h-24 sm:h-28 rounded-lg ${cfg.gearBoxClass} flex flex-col items-center justify-center gap-gutter-xs">
-                  <span class="font-sf text-label-sm text-dark-on-surface-variant uppercase tracking-wider">GEAR</span>
-                  <span id="lcd-gear" class="font-sf text-[48px] sm:text-[56px] md:text-[64px] font-semibold text-white tabular-nums leading-none">N</span>
+                <div class="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl ${cfg.gearBoxClass} flex flex-col items-center justify-center gap-0.5">
+                  <span class="font-sf text-[10px] sm:text-label-sm text-dark-on-surface-variant uppercase tracking-wider">GEAR</span>
+                  <span id="lcd-gear" class="font-sf-italic text-[42px] sm:text-[52px] md:text-[60px] font-semibold text-white tabular-nums leading-none">N</span>
                 </div>
               </div>
 
               <div class="col-span-4 flex flex-col items-center">
-                <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-1">RPM</span>
-                <span id="lcd-rpm" class="font-sf-italic text-[34px] sm:text-[42px] md:text-[48px] text-white leading-none tracking-tight tabular-nums">0</span>
+                <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-0.5">RPM</span>
+                <span id="lcd-rpm" class="font-sf-italic text-[32px] sm:text-[42px] md:text-[48px] text-white leading-none tracking-tight tabular-nums">0</span>
               </div>
             </div>
 
             <!-- 4 Liquid Glass Action Pills: DRS | OVERTAKE | ERS | PIT -->
-            <div class="relative z-10 grid grid-cols-4 gap-gutter-xs sm:gap-gutter-sm pt-gutter-xs shrink-0">
-              <button id="btn-flag-drs" data-flag="drs" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+            <div class="relative z-10 grid grid-cols-4 gap-1.5 sm:gap-gutter-sm shrink-0">
+              <button id="btn-flag-drs" data-flag="drs" type="button" class="rounded-xl apple-glass-pill px-2 sm:px-gutter-sm py-1.5 flex items-center gap-1.5 sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
                 <span id="drs-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-white/30 shrink-0"></span>
                 <div class="flex flex-col min-w-0">
-                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">DRS</span>
-                  <span id="drs-sub" class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant truncate">Off</span>
+                  <span class="font-sf text-[11px] sm:text-label-lg text-dark-on-surface uppercase truncate leading-tight">DRS</span>
+                  <span id="drs-sub" class="font-sf text-[10px] sm:text-label-sm text-dark-on-surface-variant truncate leading-tight">Off</span>
                 </div>
               </button>
 
-              <button id="btn-flag-${cfg.ovtId}" data-flag="${cfg.ovtId}" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+              <button id="btn-flag-${cfg.ovtId}" data-flag="${cfg.ovtId}" type="button" class="rounded-xl apple-glass-pill px-2 sm:px-gutter-sm py-1.5 flex items-center gap-1.5 sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
                 <span id="ovt-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-dark-on-surface shrink-0"></span>
                 <div class="flex flex-col min-w-0">
-                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">OVERTAKE</span>
-                  <span id="ovt-sub" class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant truncate">Ready</span>
+                  <span class="font-sf text-[11px] sm:text-label-lg text-dark-on-surface uppercase truncate leading-tight">OVERTAKE</span>
+                  <span id="ovt-sub" class="font-sf text-[10px] sm:text-label-sm text-dark-on-surface-variant truncate leading-tight">Ready</span>
                 </div>
               </button>
 
-              <button id="btn-pro-ers" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+              <button id="btn-pro-ers" type="button" class="rounded-xl apple-glass-pill px-2 sm:px-gutter-sm py-1.5 flex items-center gap-1.5 sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
                 <span class="material-symbols-outlined text-title-md text-dark-on-surface shrink-0" aria-hidden="true">bolt</span>
                 <div class="flex flex-col min-w-0">
-                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">ERS</span>
-                  <span id="val-pro-ers" class="font-sf text-[11px] sm:text-label-sm text-dark-tertiary truncate">MED</span>
+                  <span class="font-sf text-[11px] sm:text-label-lg text-dark-on-surface uppercase truncate leading-tight">ERS</span>
+                  <span id="val-pro-ers" class="font-sf text-[10px] sm:text-label-sm text-dark-tertiary truncate leading-tight">MED</span>
                 </div>
               </button>
 
-              <button id="btn-flag-pit" data-flag="pit" type="button" class="rounded-md apple-glass-pill px-gutter-xs sm:px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
+              <button id="btn-flag-pit" data-flag="pit" type="button" class="rounded-xl apple-glass-pill px-2 sm:px-gutter-sm py-1.5 flex items-center gap-1.5 sm:gap-gutter-sm text-left active:scale-95 transition-transform duration-state-change">
                 <span class="material-symbols-outlined text-title-md text-dark-on-surface shrink-0" aria-hidden="true">garage</span>
                 <div class="flex flex-col min-w-0">
-                  <span class="font-sf text-label-sm sm:text-label-lg text-dark-on-surface uppercase truncate">PIT</span>
-                  <span id="pit-sub" class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant truncate">Request</span>
+                  <span class="font-sf text-[11px] sm:text-label-lg text-dark-on-surface uppercase truncate leading-tight">PIT</span>
+                  <span id="pit-sub" class="font-sf text-[10px] sm:text-label-sm text-dark-on-surface-variant truncate leading-tight">Request</span>
                 </div>
               </button>
             </div>
@@ -345,17 +345,17 @@ export function renderWheelHud(container, navigate, team = 'w11') {
           <section aria-label="Race Telemetry Strip" class="apple-liquid-glass rounded-lg px-gutter-sm sm:px-gutter-md py-gutter-xs sm:py-gutter-sm grid grid-cols-6 gap-gutter-xs sm:gap-gutter-sm items-center shrink-0">
             <div class="flex flex-col">
               <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Lap</span>
-              <span id="bottom-lap" class="font-sf text-[13px] sm:text-[15px] font-semibold text-dark-on-surface tabular-nums">-- / --</span>
+              <span id="bottom-lap" class="font-sf-italic text-[13px] sm:text-[15px] font-semibold text-dark-on-surface tabular-nums">-- / --</span>
             </div>
 
             <div class="flex flex-col">
               <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Last Lap</span>
-              <span id="lcd-lastlap" class="font-sf text-[13px] sm:text-[15px] font-semibold text-dark-on-surface tabular-nums truncate">--:--.---</span>
+              <span id="lcd-lastlap" class="font-sf-italic text-[13px] sm:text-[15px] font-semibold text-dark-on-surface tabular-nums truncate">--:--.---</span>
             </div>
 
             <div class="flex flex-col">
               <span class="font-sf text-[11px] sm:text-label-sm text-dark-on-surface-variant">Delta</span>
-              <span id="lcd-delta" class="font-sf text-[13px] sm:text-[15px] font-semibold text-dark-on-surface-variant tabular-nums">+0.000</span>
+              <span id="lcd-delta" class="font-sf-italic text-[13px] sm:text-[15px] font-semibold text-dark-on-surface-variant tabular-nums">+0.000</span>
             </div>
 
             <div class="flex flex-col gap-gutter-xs">
@@ -363,7 +363,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
                 <span class="material-symbols-outlined text-label-sm" aria-hidden="true">local_gas_station</span>
                 <span class="font-sf text-[11px] sm:text-label-sm">Fuel</span>
               </div>
-              <span id="lcd-fuel" class="font-sf text-[12px] sm:text-label-lg text-dark-on-surface tabular-nums leading-none">--</span>
+              <span id="lcd-fuel" class="font-sf-italic text-[12px] sm:text-label-lg text-dark-on-surface tabular-nums leading-none">--</span>
               <div class="w-full h-1 rounded-full bg-dark-surface-container-highest overflow-hidden">
                 <div id="fuel-bar-fill" class="h-full rounded-full bg-dark-on-surface-variant transition-all duration-300" style="width: 0%"></div>
               </div>
@@ -376,7 +376,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
               </div>
               <div class="flex items-center gap-gutter-xs">
                 <span id="tyre-badge" class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-white/30 text-white/60 font-sf text-[10px] font-bold shrink-0">-</span>
-                <span id="tyre-name" class="font-sf text-[12px] sm:text-label-lg text-white/60 truncate">--</span>
+                <span id="tyre-name" class="font-sf-italic text-[12px] sm:text-label-lg text-white/60 truncate">--</span>
               </div>
             </div>
 
@@ -385,7 +385,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
                 <span class="material-symbols-outlined text-label-sm text-dark-tertiary" aria-hidden="true">bolt</span>
                 <span class="font-sf text-[11px] sm:text-label-sm">ERS</span>
               </div>
-              <span id="lcd-ers-pct" class="font-sf text-[12px] sm:text-label-lg text-dark-on-surface tabular-nums leading-none">0%</span>
+              <span id="lcd-ers-pct" class="font-sf-italic text-[12px] sm:text-label-lg text-dark-on-surface tabular-nums leading-none">0%</span>
               <div class="w-full h-1 rounded-full bg-dark-surface-container-highest overflow-hidden">
                 <div id="ers-bar-fill" class="h-full rounded-full bg-dark-tertiary transition-all duration-150" style="width: 0%"></div>
               </div>
@@ -557,7 +557,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
 
     const deltaEl = document.getElementById('lcd-delta');
     deltaEl.textContent = state.delta;
-    deltaEl.className = `font-sf text-[13px] sm:text-[15px] font-semibold tabular-nums ${state.delta.startsWith('-') ? 'text-shift-green' : 'text-dark-on-surface-variant'}`;
+    deltaEl.className = `font-sf-italic text-[13px] sm:text-[15px] font-semibold tabular-nums ${state.delta.startsWith('-') ? 'text-shift-green' : 'text-dark-on-surface-variant'}`;
 
     const ersRounded = Math.round(state.ersPct);
     document.getElementById('lcd-ers-pct').textContent = `${ersRounded}%`;
@@ -580,7 +580,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       tyreBadge.textContent = tyreInfo.code;
       tyreBadge.className = `inline-flex items-center justify-center w-5 h-5 rounded-full border font-sf text-[10px] font-bold shrink-0 ${tyreInfo.badgeClass}`;
       tyreName.textContent = state.tyreAge > 0 ? `${tyreInfo.name} (${state.tyreAge}L)` : tyreInfo.name;
-      tyreName.className = `font-sf text-[12px] sm:text-label-lg truncate ${tyreInfo.textClass}`;
+      tyreName.className = `font-sf-italic text-[12px] sm:text-label-lg truncate ${tyreInfo.textClass}`;
     }
 
     document.getElementById('lcd-lastlap').textContent = state.lastLap;

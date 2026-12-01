@@ -53,24 +53,22 @@ export async function createVirtualController() {
       triggerEvent(action, value) {
         switch (action) {
           case 'gear_up':
-            pulseButton('RIGHT_SHOULDER');
+            pulseButton('A');
             break;
           case 'gear_down':
-            pulseButton('LEFT_SHOULDER');
+            pulseButton('X');
             break;
           case 'drs':
-            pulseButton('Y');
-            break;
           case 'pit':
-            pulseButton('X');
+            pulseButton('Y');
             break;
           case 'ovt':
           case 'k1':
           case 'ot':
-            pulseButton('B');
+            pulseButton('LEFT_SHOULDER');
             break;
           case 'mfd':
-            pulseDpad(1, 0);
+            pulseButton('B');
             break;
           case 'ack':
             pulseButton('A');
@@ -81,7 +79,7 @@ export async function createVirtualController() {
           case 'radio':
           case 'das':
           case 'slow':
-            pulseButton('START');
+            pulseButton('RIGHT_SHOULDER');
             break;
           case 'bbal':
           case 'diff':
@@ -90,7 +88,7 @@ export async function createVirtualController() {
           case 'rotary': {
             const dial = value && value.dial;
             if (dial === 'hpp' || dial === 'soc') {
-              pulseButton('B');
+              pulseButton('LEFT_SHOULDER');
             } else if (dial === 'tyre' || dial === 'grip') {
               pulseDpad(0, -1);
             } else {
