@@ -1,134 +1,166 @@
-name: Build Android APK & Windows EXE Release
+name: Build and publish Ehsaas public beta
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    tags:
+      - "v*.*.*-beta*"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ehsaas-beta-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test-bridge:
+    name: Test PC Bridge
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: pc-bridge
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm ci
-      - run: npm test
+          cache: npm
+          cache-dependency-path: pc-bridge/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
 
-  build-android-apk:
+  build-android:
+    name: Build Android APK
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/setup-java@v4
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - name: Install & Build Web Assets
-        run: |
-          npm ci
-          npm run build
-      - name: Add Android Platform & Lock Landscape
+          java-version: "17"
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Build web app
+        working-directory: mobile
+        run: npm run build
+      - name: Generate Android project and sync Capacitor
+        working-directory: mobile
         run: |
           npx cap add android
-          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
-          python3 -c "
-          p = 'android/app/src/main/res/values/styles.xml'
-          s = open(p).read()
-          inject = '<item name=\"android:windowLayoutInDisplayCutoutMode\">shortEdges</item>\n        <item name=\"android:windowFullscreen\">true</item>\n    </style>'
-          s = s.replace('</style>', inject, 1)
-          open(p, 'w').write(s)
-          "
-          python3 -m pip install --quiet pillow
-          python3 -c "
-          from PIL import Image
-          import os
-          img = Image.open('../docs/images/logo.png').convert('RGBA')
-          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
-          for folder, sz in sizes.items():
-              d = os.path.join('android/app/src/main/res', folder)
-              os.makedirs(d, exist_ok=True)
-              resized = img.resize((sz, sz), Image.LANCZOS)
-              resized.save(os.path.join(d, 'ic_launcher.png'))
-              resized.save(os.path.join(d, 'ic_launcher_round.png'))
-          "
           npx cap sync android
-      - name: Build Android APK
+      - name: Build beta APK
         working-directory: mobile/android
-        run: ./gradlew assembleDebug
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Ehsaas-F1-Wheel.apk
-      - name: Upload APK Artifact
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Stage APK
+        run: |
+          mkdir -p dist
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/Ehsaas-F1-Wheel.apk
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ehsaas-F1-Wheel-APK
-          path: mobile/Ehsaas-F1-Wheel.apk
+          name: android-apk
+          path: dist/Ehsaas-F1-Wheel.apk
+          if-no-files-found: error
+          retention-days: 14
 
-  build-windows-exe:
+  build-windows-bridge:
+    name: Build Windows PC Bridge
     runs-on: windows-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - name: Disable Windows Defender Realtime Monitoring
-        run: Set-MpPreference -DisableRealtimeMonitoring $true
-      - name: Install ViGEmBus Driver
-        run: |
-          curl.exe -s -L "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe" -o "$env:TEMP\ViGEmBusSetup.exe"
-          Start-Process -FilePath "$env:TEMP\ViGEmBusSetup.exe" -ArgumentList "/qn", "/norestart" -Wait
-      - name: Install Dependencies & Build EXE
+          python-version: "3.11"
+      - name: Install bridge dependencies
         working-directory: pc-bridge/windows-exe
-        env:
-          VGAMEPAD_SKIP_VIGEMBUS_INSTALL: "true"
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller pillow
-          python -c "from PIL import Image; Image.open('../../docs/images/logo.png').save('logo.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
-          $vgPath = python -c "import os, vgamepad; print(os.path.dirname(vgamepad.__file__))"
-          pyinstaller --onefile --noconfirm --clean --name Ehsaas-F1-Bridge --icon logo.ico --add-data "${vgPath}\win\vigem\client;vgamepad\win\vigem\client" --hidden-import vgamepad --hidden-import websockets --exclude-module tkinter --exclude-module unittest bridge.py
-      - name: Upload EXE Artifact
+          pip install -r requirements.txt pyinstaller
+      - name: Package Windows executable
+        working-directory: pc-bridge/windows-exe
+        run: |
+          pyinstaller --onefile --noconfirm --clean --name Ehsaas-F1-Bridge --collect-all vgamepad --collect-all websockets bridge.py
+      - name: Stage Windows executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item pc-bridge/windows-exe/dist/Ehsaas-F1-Bridge.exe dist/Ehsaas-F1-Bridge.exe
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ehsaas-F1-Bridge-EXE
-          path: pc-bridge/windows-exe/dist/Ehsaas-F1-Bridge.exe
+          name: windows-bridge
+          path: dist/Ehsaas-F1-Bridge.exe
+          if-no-files-found: error
+          retention-days: 14
 
-  publish-release:
-    needs: [test-bridge, build-android-apk, build-windows-exe]
-    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+  publish-beta:
+    name: Publish public beta release
+    needs:
+      - test-bridge
+      - build-android
+      - build-windows-bridge
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
         with:
-          path: release-files
-      - name: Create GitHub Release
+          name: android-apk
+          path: release-assets
+      - name: Download Windows Bridge
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-bridge
+          path: release-assets
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: sha256sum Ehsaas-F1-Wheel.apk Ehsaas-F1-Bridge.exe > SHA256SUMS.txt
+      - name: Publish to public beta repository
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
-          name: Ehsaas F1 2020 HUD ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
-          draft: false
-          prerelease: false
-          make_latest: true
+          repository: aditya-pilania/Ehsaas-F1-HUD-BETA-
+          token: ${{ secrets.BETA_RELEASE_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: Ehsaas F1 HUD ${{ github.ref_name }}
           body: |
-            ### Download & Play (No Coding Required)
-            1. **Phone (Android):** Download `Ehsaas-F1-Wheel.apk` and install it.
-            2. **PC (Windows):** Install [ViGEmBus Driver](https://github.com/nefarius/ViGEmBus/releases) once, then download & double-click `Ehsaas-F1-Bridge.exe`.
-            3. **F1 2020:** Turn on **UDP Telemetry** (`127.0.0.1`, port `20777`, format `2020`, `60Hz`).
-            4. **Connect:** Enter the PC IP shown by `Ehsaas-F1-Bridge.exe` in the phone app and tap **LAUNCH COCKPIT**.
+            ## Ehsaas F1 HUD — Community Beta
+
+            This is an experimental beta release. F1 2020 is currently the only game tested by the developer.
+
+            ### Downloads
+            - **Android:** Install `Ehsaas-F1-Wheel.apk`.
+            - **Windows:** Run `Ehsaas-F1-Bridge.exe`. Install ViGEmBus separately from https://github.com/nefarius/ViGEmBus/releases.
+
+            ### Quick setup
+            1. Connect the phone and PC to the same trusted Wi-Fi network.
+            2. Start the PC Bridge and note the local IP shown.
+            3. In F1 2020, enable UDP telemetry: IP `127.0.0.1`, port `20777`, rate `60Hz`, format `2020`.
+            4. Enter the PC IP in the phone app, test the link and launch the cockpit.
+
+            See the public repository README for full installation and troubleshooting instructions.
+          prerelease: true
+          draft: false
+          make_latest: false
+          fail_on_unmatched_files: true
           files: |
-            release-files/Ehsaas-F1-Wheel-APK/Ehsaas-F1-Wheel.apk
-            release-files/Ehsaas-F1-Bridge-EXE/Ehsaas-F1-Bridge.exe
+            release-assets/Ehsaas-F1-Wheel.apk
+            release-assets/Ehsaas-F1-Bridge.exe
+            release-assets/SHA256SUMS.txt
