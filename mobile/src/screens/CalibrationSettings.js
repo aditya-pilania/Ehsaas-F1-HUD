@@ -20,7 +20,7 @@ export function renderCalibrationSettings(container, navigate) {
             </button>
             <div class="flex flex-col">
               <h1 class="font-headline text-title-md text-dark-on-surface uppercase tracking-wider">CALIBRATION &amp; UDP SETTINGS</h1>
-              <span class="font-label text-label-sm text-dark-on-surface-variant">GYRO TUNING • F1 2020 BRIDGE</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant">GYRO TUNING • F1 2020 / 2022 BRIDGE</span>
             </div>
           </div>
 
@@ -91,7 +91,7 @@ export function renderCalibrationSettings(container, navigate) {
           <section aria-label="UDP Telemetry Bridge" class="col-span-6 rounded-lg liquid-glass p-gutter-md flex flex-col justify-between gap-gutter-sm">
             <div class="flex items-center justify-between">
               <h2 class="font-label text-label-lg text-dark-on-surface uppercase tracking-wider">UDP TELEMETRY BRIDGE</h2>
-              <span class="font-mono text-mono-sm text-shift-green">2020 FORMAT</span>
+              <span class="font-mono text-mono-sm text-shift-green">2020 / 2022 FORMAT</span>
             </div>
 
             <div class="grid grid-cols-3 gap-gutter-sm">

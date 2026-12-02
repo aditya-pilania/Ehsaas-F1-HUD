@@ -117,7 +117,7 @@ export function renderCockpitMenu(container, navigate) {
             <!-- PC / Console UDP Connection -->
             <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-dark-outline-variant">
               <div class="flex items-center justify-between">
-                <h3 class="font-label text-label-sm text-dark-on-surface-variant uppercase">3. F1 2020 UDP &amp; GYRO</h3>
+                <h3 class="font-label text-label-sm text-dark-on-surface-variant uppercase">3. F1 2020 / 2022 UDP &amp; GYRO</h3>
                 <button id="btn-edit-udp" type="button" class="font-label text-label-sm text-petronas-teal uppercase">EDIT</button>
               </div>
               <div class="grid grid-cols-3 gap-gutter-xs">

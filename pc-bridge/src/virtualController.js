@@ -18,7 +18,7 @@ export async function createVirtualController() {
     }
 
     controller.updateMode = 'manual';
-    console.log('[ViGEm] Virtual Xbox 360 Controller connected (F1 2020 ready)');
+    console.log('[ViGEm] Virtual Xbox 360 Controller connected (F1 2020 / 2022 ready)');
 
     const pulseButton = (btnName, durationMs = 70) => {
       const btn = controller.button[btnName];

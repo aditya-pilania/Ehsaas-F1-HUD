@@ -129,7 +129,7 @@ async function main() {
     });
   });
 
-  // 2. F1 2020 UDP Telemetry Listener
+  // 2. F1 2020 / 2022 UDP Telemetry Listener
   const udp = dgram.createSocket('udp4');
   let lastBroadcastMs = 0;
 
@@ -152,17 +152,17 @@ async function main() {
 
   udp.on('listening', () => {
     const addr = udp.address();
-    console.log(`[UDP] F1 2020 Telemetry listening on ${addr.address}:${addr.port}`);
+    console.log(`[UDP] F1 2020 / 2022 Telemetry listening on ${addr.address}:${addr.port}`);
   });
 
   udp.bind(UDP_PORT, '0.0.0.0');
 
   const lanIp = getLocalLanIp();
   console.log('====================================================');
-  console.log('  EHSAAS F1 2020 PC COMPANION BRIDGE');
+  console.log('  EHSAAS F1 2020 / 2022 PC COMPANION BRIDGE');
   console.log(`  WebSocket Server : ws://${lanIp}:${WS_PORT}`);
   console.log(`  Pairing PIN      : ${PAIRING_PIN}`);
-  console.log(`  F1 2020 UDP Port : ${UDP_PORT}`);
+  console.log(`  F1 UDP Port      : ${UDP_PORT}`);
   console.log(`  Virtual Gamepad  : ${vpad.active ? 'ACTIVE (ViGEmBus X360)' : 'STANDBY (Telemetry Only)'}`);
   console.log('====================================================');
 
