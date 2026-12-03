@@ -211,9 +211,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
       <!-- MAIN COCKPIT ROW: BRAKE | CENTER TELEMETRY | THROTTLE -->
       <div class="flex-1 min-h-0 w-full flex items-stretch gap-gutter-sm sm:gap-gutter-md">
         <!-- LEFT SIDEBAR: BRAKE (0-100) -->
-        <aside aria-label="Brake Control" class="w-28 sm:w-36 md:w-44 shrink-0 apple-liquid-glass rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
+        <aside aria-label="Brake Control" class="w-24 sm:w-32 md:w-36 shrink-0 apple-liquid-glass rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
           <span class="font-sf text-label-lg text-dark-on-surface">Brake</span>
-          <div id="brake-track" role="slider" tabindex="0" aria-label="Brake level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-lg pedal-track-glass overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+          <div id="brake-track" role="slider" tabindex="0" aria-label="Brake level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full max-w-[96px] rounded-lg pedal-track-glass overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
             <div id="brake-fill" class="w-full h-full brake-apple-fill pedal-fill-gpu rounded-t-md pointer-events-none" style="transform: scaleY(0);"></div>
             <div class="absolute inset-0 pedal-edge-sheen pointer-events-none z-10"></div>
             <div class="absolute inset-0 flex flex-col justify-between py-gutter-md items-center pointer-events-none opacity-40 z-10">
@@ -250,6 +250,16 @@ export function renderWheelHud(container, navigate, team = 'w11') {
               <path d="M0,95 C140,125 220,40 340,75 C450,108 520,50 600,68" fill="none" stroke="${cfg.waveStroke}" stroke-width="1.5"></path>
             </svg>
 
+            <!-- Top Gear Controls: GEAR - (left) | space | GEAR + (right) -->
+            <div class="relative z-10 w-full flex items-center justify-between shrink-0">
+              <button id="btn-gear-down" type="button" aria-label="Gear down" class="rounded-xl apple-glass-pill px-3.5 py-1.5 sm:px-4 sm:py-1.5 flex items-center justify-center font-sf-italic text-label-lg sm:text-title-sm text-dark-on-surface uppercase tracking-wide active:scale-95 transition-transform duration-state-change">
+                GEAR -
+              </button>
+              <button id="btn-gear-up" type="button" aria-label="Gear up" class="rounded-xl apple-glass-pill px-3.5 py-1.5 sm:px-4 sm:py-1.5 flex items-center justify-center font-sf-italic text-label-lg sm:text-title-sm text-dark-on-surface uppercase tracking-wide active:scale-95 transition-transform duration-state-change">
+                GEAR +
+              </button>
+            </div>
+
             <!-- Wider Semicircular Segmented RPM Arc -->
             <div class="relative z-10 w-full flex flex-col items-center justify-center shrink-0">
               <svg id="rpm-arc-svg" class="w-full max-w-[640px] h-11 sm:h-16 md:h-20" viewBox="0 0 640 96" aria-label="RPM Arc"></svg>
@@ -275,16 +285,6 @@ export function renderWheelHud(container, navigate, team = 'w11') {
                 <span class="font-sf italic text-label-sm text-dark-on-surface-variant uppercase tracking-wider mb-0.5">RPM</span>
                 <span id="lcd-rpm" class="font-sf-italic text-[32px] sm:text-[42px] md:text-[48px] text-white leading-none tracking-tight tabular-nums">0</span>
               </div>
-            </div>
-
-            <!-- Center Gear Controls: GEAR - | GEAR + -->
-            <div class="relative z-10 grid grid-cols-2 gap-1.5 sm:gap-gutter-sm shrink-0">
-              <button id="btn-gear-down" type="button" aria-label="Gear down" class="rounded-xl apple-glass-pill px-3 py-1.5 sm:py-2 flex items-center justify-center font-sf-italic text-label-lg sm:text-title-sm text-dark-on-surface uppercase tracking-wide active:scale-95 transition-transform duration-state-change">
-                GEAR -
-              </button>
-              <button id="btn-gear-up" type="button" aria-label="Gear up" class="rounded-xl apple-glass-pill px-3 py-1.5 sm:py-2 flex items-center justify-center font-sf-italic text-label-lg sm:text-title-sm text-dark-on-surface uppercase tracking-wide active:scale-95 transition-transform duration-state-change">
-                GEAR +
-              </button>
             </div>
 
             <!-- 4 Liquid Glass Action Pills: DRS | OVERTAKE | ERS | PIT -->
@@ -401,9 +401,9 @@ export function renderWheelHud(container, navigate, team = 'w11') {
         </div>
 
         <!-- RIGHT SIDEBAR: THROTTLE (0-100) -->
-        <aside aria-label="Throttle Control" class="w-28 sm:w-36 md:w-44 shrink-0 apple-liquid-glass rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
+        <aside aria-label="Throttle Control" class="w-24 sm:w-32 md:w-36 shrink-0 apple-liquid-glass rounded-lg p-gutter-sm sm:p-gutter-md flex flex-col items-center justify-between gap-gutter-xs sm:gap-gutter-sm">
           <span class="font-sf text-label-lg text-dark-on-surface">Throttle</span>
-          <div id="throttle-track" role="slider" tabindex="0" aria-label="Throttle level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full rounded-lg pedal-track-glass overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
+          <div id="throttle-track" role="slider" tabindex="0" aria-label="Throttle level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="relative flex-1 w-full max-w-[96px] rounded-lg pedal-track-glass overflow-hidden flex flex-col justify-end cursor-ns-resize touch-none">
             <div id="throttle-fill" class="w-full h-full throttle-apple-fill pedal-fill-gpu rounded-t-md pointer-events-none" style="transform: scaleY(0);"></div>
             <div class="absolute inset-0 pedal-edge-sheen pointer-events-none z-10"></div>
             <div class="absolute inset-0 flex flex-col justify-between py-gutter-md items-center pointer-events-none opacity-40 z-10">
