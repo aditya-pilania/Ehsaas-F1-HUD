@@ -275,7 +275,7 @@ export function renderWheelHud(container, navigate, team = 'w11') {
               </div>
 
               <div class="col-span-4 flex items-center justify-center">
-                <div class="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl ${cfg.gearBoxClass} flex flex-col items-center justify-center gap-0.5">
+                <div id="gear-box-card" class="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl ${cfg.gearBoxClass} flex flex-col items-center justify-center gap-0.5">
                   <span class="font-sf text-[10px] sm:text-label-sm text-dark-on-surface-variant uppercase tracking-wider">GEAR</span>
                   <span id="lcd-gear" class="font-sf-italic text-[42px] sm:text-[52px] md:text-[60px] font-semibold text-white tabular-nums leading-none">N</span>
                 </div>
@@ -478,6 +478,59 @@ export function renderWheelHud(container, navigate, team = 'w11') {
     }
     const proStrip = document.getElementById('pro-controls-strip');
     if (proStrip) proStrip.classList.toggle('hidden', !isPro);
+
+    // Compact center telemetry in Pro mode so SPEED | GEAR | RPM never tuck behind action pills
+    const arc = document.getElementById('rpm-arc-svg');
+    if (arc) {
+      arc.classList.toggle('h-8', isPro);
+      arc.classList.toggle('sm:h-12', isPro);
+      arc.classList.toggle('md:h-16', isPro);
+      arc.classList.toggle('h-11', !isPro);
+      arc.classList.toggle('sm:h-16', !isPro);
+      arc.classList.toggle('md:h-20', !isPro);
+    }
+    const gearBox = document.getElementById('gear-box-card');
+    if (gearBox) {
+      gearBox.classList.toggle('w-16', isPro);
+      gearBox.classList.toggle('h-16', isPro);
+      gearBox.classList.toggle('sm:w-20', isPro);
+      gearBox.classList.toggle('sm:h-20', isPro);
+      gearBox.classList.toggle('md:w-24', isPro);
+      gearBox.classList.toggle('md:h-24', isPro);
+      gearBox.classList.toggle('w-20', !isPro);
+      gearBox.classList.toggle('h-20', !isPro);
+      gearBox.classList.toggle('sm:w-24', !isPro);
+      gearBox.classList.toggle('sm:h-24', !isPro);
+      gearBox.classList.toggle('md:w-28', !isPro);
+      gearBox.classList.toggle('md:h-28', !isPro);
+    }
+    const gearEl = document.getElementById('lcd-gear');
+    if (gearEl) {
+      gearEl.classList.toggle('text-[34px]', isPro);
+      gearEl.classList.toggle('sm:text-[42px]', isPro);
+      gearEl.classList.toggle('md:text-[50px]', isPro);
+      gearEl.classList.toggle('text-[42px]', !isPro);
+      gearEl.classList.toggle('sm:text-[52px]', !isPro);
+      gearEl.classList.toggle('md:text-[60px]', !isPro);
+    }
+    const speedEl = document.getElementById('lcd-speed');
+    if (speedEl) {
+      speedEl.classList.toggle('text-[28px]', isPro);
+      speedEl.classList.toggle('sm:text-[36px]', isPro);
+      speedEl.classList.toggle('md:text-[44px]', isPro);
+      speedEl.classList.toggle('text-[34px]', !isPro);
+      speedEl.classList.toggle('sm:text-[44px]', !isPro);
+      speedEl.classList.toggle('md:text-[50px]', !isPro);
+    }
+    const rpmEl = document.getElementById('lcd-rpm');
+    if (rpmEl) {
+      rpmEl.classList.toggle('text-[26px]', isPro);
+      rpmEl.classList.toggle('sm:text-[34px]', isPro);
+      rpmEl.classList.toggle('md:text-[42px]', isPro);
+      rpmEl.classList.toggle('text-[32px]', !isPro);
+      rpmEl.classList.toggle('sm:text-[42px]', !isPro);
+      rpmEl.classList.toggle('md:text-[48px]', !isPro);
+    }
   }
 
   function updateSessionBadge() {
