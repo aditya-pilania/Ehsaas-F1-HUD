@@ -92,21 +92,23 @@ jobs:
           open(g, 'w').write(bg)
           "
           cp scripts/MainActivity.java android/app/src/main/java/com/ehsaas/f1wheel/MainActivity.java
-      - name: Build Android APK
+      - name: Build & Sign Android APK
         working-directory: mobile/android
-        run: ./gradlew assembleDebug
-      - name: Sign & Rename APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Ehsaas-F1-Wheel.apk
           if [ -n "$KEYSTORE_B64" ]; then
+            ./gradlew assembleRelease
             echo "$KEYSTORE_B64" | base64 -d > release.keystore
-            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-            "$APKSIGNER" sign --ks release.keystore --ks-pass "pass:$KEYSTORE_PASS" --ks-key-alias "$KEY_ALIAS" Ehsaas-F1-Wheel.apk
-            rm -f release.keystore
+            BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+            "$BUILD_TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
+            "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-pass "pass:$KEYSTORE_PASS" --ks-key-alias "$KEY_ALIAS" --out ../Ehsaas-F1-Wheel.apk app-release-aligned.apk
+            rm -f release.keystore app-release-aligned.apk
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../Ehsaas-F1-Wheel.apk
           fi
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -152,20 +154,27 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release-files
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-files
+          sha256sum Ehsaas-F1-Wheel-APK/Ehsaas-F1-Wheel.apk Ehsaas-F1-Bridge-EXE/Ehsaas-F1-Bridge.exe | sed 's|[^ ]*/||' > SHA256SUMS.txt
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ contains(github.ref_name, '-beta') && 'aditya-pilania/Ehsaas-F1-HUD-BETA' || github.repository }}
+          token: ${{ contains(github.ref_name, '-beta') && secrets.BETA_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
-          name: Ehsaas F1 2020 HUD ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
+          name: Ehsaas F1 HUD ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
           draft: false
           prerelease: ${{ contains(github.ref_name, '-beta') }}
           make_latest: ${{ !contains(github.ref_name, '-beta') }}
           body: |
             ### Download & Play (No Coding Required)
             1. **Phone (Android):** Download `Ehsaas-F1-Wheel.apk` and install it.
-            2. **PC (Windows):** Install [ViGEmBus Driver](https://github.com/nefarius/ViGEmBus/releases) once, then download & double-click `Ehsaas-F1-Bridge.exe`.
-            3. **F1 2020:** Turn on **UDP Telemetry** (`127.0.0.1`, port `20777`, format `2020`, `60Hz`).
-            4. **Connect:** Enter the PC IP shown by `Ehsaas-F1-Bridge.exe` in the phone app and tap **LAUNCH COCKPIT**.
+            2. **PC (Windows):** Install [ViGEmBus Driver](https://github.com/nefarius/ViGEmBus/releases) once, then download & double-click `Ehsaas-F1-Bridge.exe` *(if Windows SmartScreen prompts, click **More info → Run anyway**)*.
+            3. **F1 2020 / F1 2022:** Turn on **UDP Telemetry** (`127.0.0.1`, port `20777`, format `2020` or `2022`, `60Hz`).
+            4. **Connect:** Enter the PC IP and 4-digit PIN shown by `Ehsaas-F1-Bridge.exe` in the phone app, tap **TEST LINK**, then **LAUNCH COCKPIT**.
           files: |
             release-files/Ehsaas-F1-Wheel-APK/Ehsaas-F1-Wheel.apk
             release-files/Ehsaas-F1-Bridge-EXE/Ehsaas-F1-Bridge.exe
+            release-files/SHA256SUMS.txt
