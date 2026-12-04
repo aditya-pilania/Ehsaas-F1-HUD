@@ -4,8 +4,16 @@ import os
 import random
 import socket
 import struct
+import threading
 import time
 import websockets
+
+try:
+    from radio_listener import listen_loop
+    from radio_voice import speak
+    VOICE_AVAILABLE = True
+except ImportError:
+    VOICE_AVAILABLE = False
 
 WS_PORT = 8080
 UDP_PORT = 20777
@@ -325,6 +333,37 @@ class VirtualPad:
             asyncio.create_task(self.pulse(btn))
 
 
+def handle_voice_command(intent, raw, state, vpad, loop):
+    """Handle parsed Ehsaas voice intents using live telemetry and VirtualPad."""
+    print(f"[Voice] Intent={intent} | Raw='{raw}'")
+    if intent == "open_mfd":
+        loop.call_soon_threadsafe(vpad.trigger_event, "mfd", None)
+        speak("Opening MFD.")
+    elif intent == "box_this_lap":
+        loop.call_soon_threadsafe(vpad.trigger_event, "pit", None)
+        speak("Copy that, box this lap.")
+    elif intent == "tyre_wear":
+        compound = state.get("tyreCompound", "SOFT")
+        age = state.get("tyreAge", 0)
+        temps = state.get("tyreTemps", [90, 90, 90, 90])
+        avg_temp = round(sum(temps) / len(temps)) if temps else 0
+        speak(f"You are on {compound} tyres, {age} laps old, average temp {avg_temp} degrees.")
+    elif intent == "fuel_status":
+        fuel = state.get("fuel", 0)
+        mix = state.get("mix", "STD")
+        speak(f"Fuel remaining {fuel} laps, fuel mix is {mix}.")
+    elif intent == "race_update":
+        pos = state.get("position", 0)
+        lap = state.get("lap", 0)
+        total = state.get("totalLaps", 0)
+        delta = state.get("delta", "+0.000")
+        sc = state.get("safetyCar", "NONE")
+        sc_note = f" Safety car status: {sc}." if sc != "NONE" else ""
+        speak(f"P{pos}, lap {lap} of {total}, delta {delta}.{sc_note}")
+    else:
+        speak("Say again, didn't catch that.")
+
+
 async def main():
     vpad = VirtualPad()
     clients = set()
@@ -424,7 +463,17 @@ async def main():
     print(f"  Pairing PIN                : {PAIRING_PIN}")
     print(f"  WebSocket Port             : {WS_PORT}")
     print(f"  F1 2020/2022 UDP Port      : {UDP_PORT}")
+    print(f"  Ehsaas Voice Engineer      : {'ON' if VOICE_AVAILABLE else 'OFF'}")
     print("====================================================")
+
+    if VOICE_AVAILABLE:
+        def _voice_worker():
+            try:
+                listen_loop(lambda intent, raw: handle_voice_command(intent, raw, telemetry_state, vpad, loop))
+            except Exception as exc:
+                print(f"[Voice] Stopped: {exc}")
+
+        threading.Thread(target=_voice_worker, daemon=True).start()
 
     async with websockets.serve(ws_handler, "0.0.0.0", WS_PORT, max_size=1024):
         await asyncio.Future()
